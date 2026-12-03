@@ -71,6 +71,16 @@ The symbolic derivations for the plane-wave solutions are preserved in the Mathe
 
 > **Note:** Evaluating the growth factors requires either `scipy` or `mpmath` (the tests will use whichever is available).
 
+### Convolution Tests
+
+| Test Name | Description |
+|-----------|-------------|
+| `test_convolver_N{8,12}` | Unit test (`test_convolver.cc`) of the dealiased convolutions in `convolution.hh`. Every `BaseConvolver` entry point and output operator is compared against a brute-force truncated convolution sum evaluated directly in Fourier space, for random fields with power at all wave numbers (so any aliasing shows up). Required accuracy is 1e-12 relative (1e-5 in single precision). |
+| `test_convolver_N8_np{2,6}`, `test_convolver_N12_np5` | The same under MPI with uneven slab decompositions, including tasks without local k-space planes (MPI builds only). |
+| `test_lpt_terms` | All 2LPT/3LPT potentials (`phi2`, `phi3a`, `phi3b`, `A3x/y/z`) and their densities at 32³. It runs the testing mode `[testing] test = potentials_and_densities`, which writes these fields to `[output] fname_hdf5` and stops before particle output. |
+
+Convention: the convolutions drop the Nyquist modes of the input fields and set the Nyquist modes of the result to zero.
+
 ## Running Tests
 
 ### Prerequisites
