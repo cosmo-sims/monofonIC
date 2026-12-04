@@ -22,9 +22,9 @@ Code: `src/ic_generator.cc`, `include/cosmology_calculator.hh`
 | 2LPT | initial | Bouchet, Juszkiewicz, Colombi & Pellat (1992), ApJ 394, L5; Buchert & Ehlers (1993), MNRAS 264, 375 |
 | 3LPT | initial | Buchert (1994), MNRAS 267, 811; Catelan (1995), MNRAS 276, 115; Bouchet, Colombi, Hivon & Juszkiewicz (1995), A&A 296, 575 |
 | Recursion relations to all orders | initial | Rampf (2012), JCAP 12, 004, [doi](https://doi.org/10.1088/1475-7516/2012/12/004); Zheligovsky & Frisch (2014), J. Fluid Mech. 749, 404, [doi](https://doi.org/10.1017/jfm.2014.221); Matsubara (2015), Phys. Rev. D 92, 023534, [doi](https://doi.org/10.1103/PhysRevD.92.023534) |
-| Slaved initial conditions, convergence of the LPT series | initial | Brenier et al. (2003), MNRAS 346, 501; Rampf, Villone & Frisch (2015), MNRAS 452, 1421, [doi](https://doi.org/10.1093/mnras/stv1365) |
+| "Slaved" initial conditions, convergence of the LPT series | initial | Brenier et al. (2003), MNRAS 346, 501; Rampf, Villone & Frisch (2015), MNRAS 452, 1421, [doi](https://doi.org/10.1093/mnras/stv1365) |
 | Transients from low-order ICs; 2LPT ICs for simulations | initial | Scoccimarro (1998), MNRAS 299, 1097; Crocce, Pueblas & Scoccimarro (2006), MNRAS 373, 369, [doi](https://doi.org/10.1111/j.1365-2966.2006.11040.x) |
-| Growth factors of the second and third order terms in ΛCDM (the tests compare with the analytical approximations of this paper) | v1.0b | Rampf, Schobesberger & Hahn (2022), MNRAS 516, 2840, [doi](https://doi.org/10.1093/mnras/stac2406), [arXiv:2205.11347](https://arxiv.org/abs/2205.11347) |
+| Growth factors of the second and third order terms in ΛCDM (the tests compare with the analytical approximations of Rampf et al.) | v1.0b | Rampf, Schobesberger & Hahn (2022), MNRAS 516, 2840, [doi](https://doi.org/10.1093/mnras/stac2406), [arXiv:2205.11347](https://arxiv.org/abs/2205.11347); for the exact time dependence in Eulerian perturbation theory see also Fasiello, Fujita & Vlah (2022), Phys. Rev. D 106, 123504, [doi](https://doi.org/10.1103/PhysRevD.106.123504), [arXiv:2205.10026](https://arxiv.org/abs/2205.10026) |
 | 3LPT as implemented here | initial | Michaux, Hahn, Rampf & Angulo (2020), MNRAS 500, 663, [arXiv:2008.09588](https://arxiv.org/abs/2008.09588) |
 
 ## Dealiasing of the non-linear terms
@@ -104,7 +104,7 @@ Code: `src/ic_generator.cc`
 
 | Aspect | Since | References |
 | ------ | ----- | ---------- |
-| Primordial non-Gaussianity of the local type (`fnl`, `gnl`) | v1.0b | Komatsu & Spergel (2001), Phys. Rev. D 63, 063002 |
+| Primordial non-Gaussianity of the local type (`fnl`, `gnl`) | v1.0b | Komatsu & Spergel (2001), Phys. Rev. D 63, 063002; cubic term (`gnl`): Okamoto & Hu (2002), Phys. Rev. D 66, 063008, [doi](https://doi.org/10.1103/PhysRevD.66.063008) |
 | Anisotropic ICs with a large-scale tidal field (`LSS_aniso_lx`, `_ly`, `_lz`) | initial | Schmidt, White, Schmidt & Stücker (2018), MNRAS 479, 162, [doi](https://doi.org/10.1093/mnras/sty1430), [arXiv:1803.03274](https://arxiv.org/abs/1803.03274); Stücker et al. (2021), MNRAS 503, 1473, [doi](https://doi.org/10.1093/mnras/stab473), [arXiv:2003.06427](https://arxiv.org/abs/2003.06427) |
 
 ## Simulation codes and file formats
@@ -117,7 +117,7 @@ Code: `src/plugins/output_*.cc`
 | `AREPO` | v1.0b | Springel (2010), MNRAS 401, 791, [doi](https://doi.org/10.1111/j.1365-2966.2009.15715.x); Weinberger, Springel & Pakmor (2020), ApJS 248, 32, [doi](https://doi.org/10.3847/1538-4365/ab908c) |
 | `SWIFT` | v0.92b | Schaller et al. (2024), MNRAS 530, 2378, [doi](https://doi.org/10.1093/mnras/stae922), [arXiv:2305.13380](https://arxiv.org/abs/2305.13380) |
 | `SWIFT`: single file written with parallel HDF5, particles sorted into top-level cells with `/Cells` metadata for reading subregions, provenance in `ICs_parameters` | v1.2b | Schaller et al. (2024), as above; swiftsimio: Borrow & Borrisov (2020), JOSS 5, 2430, [doi](https://doi.org/10.21105/joss.02430) |
-| `grafic2` (RAMSES) | initial | Teyssier (2002), A&A 385, 337, [doi](https://doi.org/10.1051/0004-6361:20011817) |
+| `grafic2` (RAMSES) | initial | Bertschinger (2001), ApJS 137, 1, [doi](https://doi.org/10.1086/322526); Teyssier (2002), A&A 385, 337, [doi](https://doi.org/10.1051/0004-6361:20011817) |
 | `pkdgrav3_hdf5` | v1.1b | Potter, Stadel & Teyssier (2017), Comput. Astrophys. Cosmol. 4, 2 |
 | `genericio` (HACC) | initial | Habib et al. (2016), New Astron. 42, 49 |
 
