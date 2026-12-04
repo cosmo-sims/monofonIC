@@ -178,6 +178,16 @@ add_plane_wave_test(
     test_plane_wave_model3.py
 )
 
+# plane waves at wave numbers whose pair products are not resolved by the grid: checks that
+# phi(3a) is the truncation of the analytical solution (single dealiased triple product)
+add_plane_wave_test(
+    test_plane_wave_model3_highk
+    test_plane_wave_model3_highk.conf
+    plane_wave_model3_highk_diag.hdf5
+    plane_wave_model3_highk_output.hdf5
+    test_plane_wave_model3_highk.py
+)
+
 # Add a test to verify the comparison script itself works
 add_test(
     NAME compare_script_help

@@ -563,11 +563,18 @@ int run( config_file& the_config )
         music::ilog << colors::SYM_CHECK << " " << colors::TASK_NAME << "Computing phi(3a) term" << colors::RESET << std::setw(55) << std::setfill('.') << std::left << "" << std::endl;
         phi3a.allocate();
         phi3a.FourierTransformForward(false);
+        if (the_config.get_value_safe<bool>("setup", "LegacyTripleProduct", false))
+        {
+            music::wlog << "LegacyTripleProduct: phi(3a) is computed with two successive 3/2-rule products as in versions" << std::endl;
+            music::wlog << "  up to v1.1b. This is less accurate, use it only to reproduce ICs of earlier versions." << std::endl;
+            Conv->set_legacy_triple(true);
+        }
         Conv->convolve_Hessians(phi, {0, 0}, phi, {1, 1}, phi, {2, 2}, op::assign_to(phi3a));
         Conv->convolve_Hessians(phi, {0, 1}, phi, {0, 2}, phi, {1, 2}, op::multiply_add_to(phi3a,2.0));
         Conv->convolve_Hessians(phi, {1, 2}, phi, {1, 2}, phi, {0, 0}, op::subtract_from(phi3a));
         Conv->convolve_Hessians(phi, {0, 2}, phi, {0, 2}, phi, {1, 1}, op::subtract_from(phi3a));
         Conv->convolve_Hessians(phi, {0, 1}, phi, {0, 1}, phi, {2, 2}, op::subtract_from(phi3a));
+        Conv->release_triple(); // no further triple products, free their extra buffers
         phi3a.apply_InverseLaplacian();
         music::ilog << std::setw(70) << std::setfill(' ') << std::right << "took : " << std::setw(8) << get_wtime() - wtime << "s" << std::endl;
 

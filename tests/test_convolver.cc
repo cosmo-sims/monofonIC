@@ -21,9 +21,10 @@
 // convolution sum, evaluated directly in Fourier space without FFTs:
 //
 //     H(k) = N^{-3/2} sum_{k1} A(k1) B(k-k1),
+//     H(k) = N^{-3} sum_{k1,k2} A(k1) B(k2) C(k-k1-k2)   (three fields),
 //
-// where k, k1 and k-k1 run over the retained modes |k_i| < N/2 (Nyquist
-// planes excluded on input and zero on output). The random input fields
+// where k and the wave numbers of the input fields run over the retained
+// modes |k_i| < N/2 (Nyquist planes excluded on input and zero on output). The random input fields
 // contain power at all wave numbers, so any aliasing shows up as an error.
 //
 // Usage: test_convolver [N] [tolerance]      (N even)
@@ -142,6 +143,36 @@ namespace
         return r;
     }
 
+    // brute force truncated convolution of three fields, H(k) = N^{-3} sum_{k1,k2} A(k1) B(k2) C(k-k1-k2).
+    // The partial sum A*B is kept for all wave numbers |q_i| <= 2K that it can contain (K = N/2-1),
+    // truncating it to the retained modes before multiplying with C would lose contributions.
+    spectrum convolve3(const spectrum &a, const spectrum &b, const spectrum &c)
+    {
+        const int E = 2 * (N / 2 - 1), W = 2 * E + 1;
+        std::vector<cplx> ab(size_t(W) * W * W, 0.0);
+        auto idx = [&](int qx, int qy, int qz) { return (size_t(qx + E) * W + size_t(qy + E)) * W + size_t(qz + E); };
+        for (int qx = -E; qx <= E; ++qx)
+            for (int qy = -E; qy <= E; ++qy)
+                for (int qz = -E; qz <= E; ++qz)
+                {
+                    cplx sum = 0.0;
+                    for_retained([&](int px, int py, int pz) {
+                        if (retained(qx - px) && retained(qy - py) && retained(qz - pz))
+                            sum += a(px, py, pz) * b(qx - px, qy - py, qz - pz);
+                    });
+                    ab[idx(qx, qy, qz)] = sum;
+                }
+
+        spectrum r;
+        const double norm = 1.0 / (double(N) * N * N);
+        for_retained([&](int kx, int ky, int kz) {
+            cplx sum = 0.0;
+            for_retained([&](int px, int py, int pz) { sum += ab[idx(kx - px, ky - py, kz - pz)] * c(px, py, pz); });
+            r(kx, ky, kz) = sum * norm;
+        });
+        return r;
+    }
+
     // load a spectrum into the local part of a k-space grid (L = 2 pi, so k = integer wave number)
     void load(Grid_FFT<real_t> &g, const spectrum &s)
     {
@@ -219,7 +250,17 @@ static bool run_tests(double tol)
     check("convolve_Hessians (2 fields)", convolve(apply(A, dd(0, 0)), apply(B, dd(1, 2))));
 
     Conv.convolve_Hessians(a, {0, 1}, b, {0, 2}, c, {1, 2}, op::assign_to(out));
-    check("convolve_Hessians (3 fields)", convolve(convolve(apply(A, dd(0, 1)), apply(B, dd(0, 2))), apply(C, dd(1, 2))));
+    const spectrum ABC = convolve3(apply(A, dd(0, 1)), apply(B, dd(0, 2)), apply(C, dd(1, 2)));
+    check("convolve_Hessians (3 fields)", ABC);
+
+    // legacy mode: two successive truncated products of two fields
+    Conv.set_legacy_triple(true);
+    Conv.convolve_Hessians(a, {0, 1}, b, {0, 2}, c, {1, 2}, op::assign_to(out));
+    check("convolve_Hessians (3 fields, legacy)", convolve(convolve(apply(A, dd(0, 1)), apply(B, dd(0, 2))), apply(C, dd(1, 2))));
+    Conv.set_legacy_triple(false);
+
+    // pair products still work after the buffers of the triple products are released, and vice versa
+    Conv.release_triple();
 
     Conv.convolve_SumOfHessians(a, {0, 0}, b, {1, 1}, {2, 2}, op::assign_to(out));
     check("convolve_SumOfHessians", convolve(apply(A, dd(0, 0)), apply(B, [&](int x, int y, int z) { return dd(1, 1)(x, y, z) + dd(2, 2)(x, y, z); })));
@@ -243,6 +284,15 @@ static bool run_tests(double tol)
     load(out, Gr);
     Conv.multiply_field(a, b, op::multiply_add_to(out, 0.5));
     check("op::multiply_add_to", combine(0.5));
+
+    {
+        spectrum r = Gr;
+        for (size_t i = 0; i < r.d.size(); ++i)
+            r.d[i] -= ABC.d[i];
+        load(out, Gr);
+        Conv.convolve_Hessians(a, {0, 1}, b, {0, 2}, c, {1, 2}, op::subtract_from(out));
+        check("op::subtract_from (3 fields)", r);
+    }
 
     // --- inputs must not be modified ---
     {
