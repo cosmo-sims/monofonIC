@@ -32,9 +32,9 @@ New modules/plugins can be easily added (see how to contribute in CONTRIBUTING.m
 
 ## Contributors
 - HACC file format plugin: Michael Buehlmann
-- SWIFT file format plugin: Matthieu Schaller
+- SWIFT file format plugin: Matthieu Schaller, Will Roper
 - primordial non-Gaussianity support: Thomas Montandon, Adrian Gutierrez Adame
-- PANPHASIA2 module: Adrian Jenkins
+- PANPHASIA2 module: Adrian Jenkins, Owen Jessop
 
 ## Contributing and Licensing
 
