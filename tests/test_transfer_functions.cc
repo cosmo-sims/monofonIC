@@ -36,6 +36,8 @@ namespace CONFIG {
     int MPI_task_size = 1;
     bool MPI_ok = false;
     bool MPI_threads_ok = false;
+    bool FFTW_threads_ok = false;
+    int num_threads = 1;
 }
 
 // Define memory tracking globals (normally defined in main.cc)

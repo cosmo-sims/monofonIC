@@ -28,7 +28,8 @@ namespace testing{
         size_t ngrid, real_t boxlen,
         Grid_FFT<real_t>& phi,
         Grid_FFT<real_t>& phi2,
-        Grid_FFT<real_t>& phi3,
+        Grid_FFT<real_t>& phi3a,
+        Grid_FFT<real_t>& phi3b,
         std::array< Grid_FFT<real_t>*,3 >& A3 );
 
     void output_velocity_displacement_symmetries(

@@ -398,9 +398,9 @@ int run( config_file& the_config )
     // Create convolution class instance for non-linear terms
     //--------------------------------------------------------------------
 #if defined(USE_CONVOLVER_ORSZAG)
-    OrszagConvolver<real_t> Conv({ngrid, ngrid, ngrid}, {boxlen, boxlen, boxlen});
+    auto Conv = std::make_unique<OrszagConvolver<real_t>>(std::array<size_t, 3>{ngrid, ngrid, ngrid}, std::array<real_t, 3>{boxlen, boxlen, boxlen});
 #elif defined(USE_CONVOLVER_NAIVE)
-    NaiveConvolver<real_t> Conv({ngrid, ngrid, ngrid}, {boxlen, boxlen, boxlen});
+    auto Conv = std::make_unique<NaiveConvolver<real_t>>(std::array<size_t, 3>{ngrid, ngrid, ngrid}, std::array<real_t, 3>{boxlen, boxlen, boxlen});
 #endif
     //--------------------------------------------------------------------
 
@@ -444,7 +444,17 @@ int run( config_file& the_config )
         delta_power.allocate(); 
         delta_power.FourierTransformForward(false);
 
-        Conv.multiply_field(phi, phi , op::assign_to(delta_power)); // phi2 = zeta^2
+        Conv->multiply_field(phi, phi , op::assign_to(delta_power)); // phi2 = zeta^2
+
+        // <zeta^2> for the g_NL term. It has to be taken before the scale dependence is applied,
+        // since that removes the mean of zeta^2
+        real_t var_zeta = 0.0;
+        if (nf != 0 && gnl != 0)
+        {
+            delta_power.FourierTransformBackward();
+            var_zeta = delta_power.mean();
+            delta_power.FourierTransformForward();
+        }
 
         if (nf != 0)
         {
@@ -458,7 +468,9 @@ int run( config_file& the_config )
  
         delta_power.FourierTransformBackward();
         phi.FourierTransformBackward();
-        real_t var_phi = delta_power.mean();  // = <phi^2>
+        real_t var_phi = delta_power.mean();  // = <phi^2>, or zero if the scale dependence is applied (nf != 0)
+        if (nf == 0)
+            var_zeta = var_phi;
 
         music::ilog << "\n" << colors::BOLD << colors::HEADER << colors::SYM_DIAMOND << " Applying PNG modifications (local-type)" << colors::RESET << std::endl;
         if (fnl != 0)
@@ -475,7 +487,17 @@ int run( config_file& the_config )
             // delta^3 of the Gaussian field, in its own grid so that delta^2 is kept for the f_NL term
             Grid_FFT<real_t> delta_cube({ngrid, ngrid, ngrid}, {boxlen, boxlen, boxlen});
             delta_cube.FourierTransformForward(false);
-            Conv.multiply_field(delta_power, phi , op::assign_to(delta_cube)); // delta3 = delta^3
+            if (nf != 0)
+            {
+                // scale-dependent case: the factor (k/k0)^nf acts on zeta^2, which is then multiplied with zeta
+                Conv->multiply_field(delta_power, phi, op::assign_to(delta_cube));
+            }
+            else
+            {
+                // one product of three fields: (zeta^2) * zeta with zeta^2 truncated to the grid modes is not zeta^3
+                Conv->multiply_field(phi, phi, phi, op::assign_to(delta_cube)); // delta3 = zeta^3
+                Conv->release_triple();
+            }
 
             delta_cube.FourierTransformBackward();
             delta_power.FourierTransformBackward();
@@ -483,7 +505,7 @@ int run( config_file& the_config )
 
             phi.assign_function_of_grids_r([&](auto delta1, auto delta_power, auto delta_cube ){
                      return norm*(delta1 - fnl*(delta_power - var_phi)*3.0/5.0
-                                         - gnl*(delta_cube - 3*var_phi*delta1)*9.0/25.0) ;}, phi, delta_power, delta_cube);
+                                         - gnl*(delta_cube - 3*var_zeta*delta1)*9.0/25.0) ;}, phi, delta_power, delta_cube);
         }
         else
         {
@@ -522,11 +544,11 @@ int run( config_file& the_config )
 
         wtime = get_wtime();
         music::ilog << colors::SYM_CHECK << " " << colors::TASK_NAME << "Computing phi(2) term" << colors::RESET << std::setw(56) << std::setfill('.') << std::left << "" << std::endl;
-        Conv.convolve_SumOfHessians(phi, {0, 0}, phi, {1, 1}, {2, 2}, op::assign_to(phi2));
-        Conv.convolve_Hessians(phi, {1, 1}, phi, {2, 2}, op::add_to(phi2));
-        Conv.convolve_Hessians(phi, {0, 1}, phi, {0, 1}, op::subtract_from(phi2));
-        Conv.convolve_Hessians(phi, {0, 2}, phi, {0, 2}, op::subtract_from(phi2));
-        Conv.convolve_Hessians(phi, {1, 2}, phi, {1, 2}, op::subtract_from(phi2));
+        Conv->convolve_SumOfHessians(phi, {0, 0}, phi, {1, 1}, {2, 2}, op::assign_to(phi2));
+        Conv->convolve_Hessians(phi, {1, 1}, phi, {2, 2}, op::add_to(phi2));
+        Conv->convolve_Hessians(phi, {0, 1}, phi, {0, 1}, op::subtract_from(phi2));
+        Conv->convolve_Hessians(phi, {0, 2}, phi, {0, 2}, op::subtract_from(phi2));
+        Conv->convolve_Hessians(phi, {1, 2}, phi, {1, 2}, op::subtract_from(phi2));
 
         if (bAddExternalTides)
         {
@@ -563,11 +585,18 @@ int run( config_file& the_config )
         music::ilog << colors::SYM_CHECK << " " << colors::TASK_NAME << "Computing phi(3a) term" << colors::RESET << std::setw(55) << std::setfill('.') << std::left << "" << std::endl;
         phi3a.allocate();
         phi3a.FourierTransformForward(false);
-        Conv.convolve_Hessians(phi, {0, 0}, phi, {1, 1}, phi, {2, 2}, op::assign_to(phi3a));
-        Conv.convolve_Hessians(phi, {0, 1}, phi, {0, 2}, phi, {1, 2}, op::multiply_add_to(phi3a,2.0));
-        Conv.convolve_Hessians(phi, {1, 2}, phi, {1, 2}, phi, {0, 0}, op::subtract_from(phi3a));
-        Conv.convolve_Hessians(phi, {0, 2}, phi, {0, 2}, phi, {1, 1}, op::subtract_from(phi3a));
-        Conv.convolve_Hessians(phi, {0, 1}, phi, {0, 1}, phi, {2, 2}, op::subtract_from(phi3a));
+        if (the_config.get_value_safe<bool>("setup", "LegacyTripleProduct", false))
+        {
+            music::wlog << "LegacyTripleProduct: phi(3a) is computed with two successive 3/2-rule products as in versions" << std::endl;
+            music::wlog << "  up to v1.1b. This is less accurate, use it only to reproduce ICs of earlier versions." << std::endl;
+            Conv->set_legacy_triple(true);
+        }
+        Conv->convolve_Hessians(phi, {0, 0}, phi, {1, 1}, phi, {2, 2}, op::assign_to(phi3a));
+        Conv->convolve_Hessians(phi, {0, 1}, phi, {0, 2}, phi, {1, 2}, op::multiply_add_to(phi3a,2.0));
+        Conv->convolve_Hessians(phi, {1, 2}, phi, {1, 2}, phi, {0, 0}, op::subtract_from(phi3a));
+        Conv->convolve_Hessians(phi, {0, 2}, phi, {0, 2}, phi, {1, 1}, op::subtract_from(phi3a));
+        Conv->convolve_Hessians(phi, {0, 1}, phi, {0, 1}, phi, {2, 2}, op::subtract_from(phi3a));
+        Conv->release_triple(); // no further triple products, free their extra buffers
         phi3a.apply_InverseLaplacian();
         music::ilog << std::setw(70) << std::setfill(' ') << std::right << "took : " << std::setw(8) << get_wtime() - wtime << "s" << std::endl;
 
@@ -577,12 +606,12 @@ int run( config_file& the_config )
         phi3b.allocate();
         phi3b.zero();
         phi3b.FourierTransformForward(false);
-        Conv.convolve_SumOfHessians(phi, {0, 0}, phi2, {1, 1}, {2, 2}, op::multiply_add_to(phi3b,0.5));
-        Conv.convolve_SumOfHessians(phi, {1, 1}, phi2, {2, 2}, {0, 0}, op::multiply_add_to(phi3b,0.5));
-        Conv.convolve_SumOfHessians(phi, {2, 2}, phi2, {0, 0}, {1, 1}, op::multiply_add_to(phi3b,0.5));
-        Conv.convolve_Hessians(phi, {0, 1}, phi2, {0, 1}, op::multiply_add_to(phi3b, -1.0));
-        Conv.convolve_Hessians(phi, {0, 2}, phi2, {0, 2}, op::multiply_add_to(phi3b, -1.0));
-        Conv.convolve_Hessians(phi, {1, 2}, phi2, {1, 2}, op::multiply_add_to(phi3b, -1.0));
+        Conv->convolve_SumOfHessians(phi, {0, 0}, phi2, {1, 1}, {2, 2}, op::multiply_add_to(phi3b,0.5));
+        Conv->convolve_SumOfHessians(phi, {1, 1}, phi2, {2, 2}, {0, 0}, op::multiply_add_to(phi3b,0.5));
+        Conv->convolve_SumOfHessians(phi, {2, 2}, phi2, {0, 0}, {1, 1}, op::multiply_add_to(phi3b,0.5));
+        Conv->convolve_Hessians(phi, {0, 1}, phi2, {0, 1}, op::multiply_add_to(phi3b, -1.0));
+        Conv->convolve_Hessians(phi, {0, 2}, phi2, {0, 2}, op::multiply_add_to(phi3b, -1.0));
+        Conv->convolve_Hessians(phi, {1, 2}, phi2, {1, 2}, op::multiply_add_to(phi3b, -1.0));
         phi3b.apply_InverseLaplacian();
         music::ilog << std::setw(70) << std::setfill(' ') << std::right << "took : " << std::setw(8) << get_wtime() - wtime << "s" << std::endl;
 
@@ -595,14 +624,17 @@ int run( config_file& the_config )
             int idimp = (idim + 1) % 3, idimpp = (idim + 2) % 3;
             A3[idim]->allocate();
             A3[idim]->FourierTransformForward(false);
-            Conv.convolve_Hessians(phi2, {idim, idimp}, phi, {idim, idimpp}, op::assign_to(*A3[idim]));
-            Conv.convolve_Hessians(phi2, {idim, idimpp}, phi, {idim, idimp}, op::subtract_from(*A3[idim]));
-            Conv.convolve_DifferenceOfHessians(phi, {idimp, idimpp}, phi2, {idimp, idimp}, {idimpp, idimpp}, op::add_to(*A3[idim]));
-            Conv.convolve_DifferenceOfHessians(phi2, {idimp, idimpp}, phi, {idimp, idimp}, {idimpp, idimpp}, op::subtract_from(*A3[idim]));
+            Conv->convolve_Hessians(phi2, {idim, idimp}, phi, {idim, idimpp}, op::assign_to(*A3[idim]));
+            Conv->convolve_Hessians(phi2, {idim, idimpp}, phi, {idim, idimp}, op::subtract_from(*A3[idim]));
+            Conv->convolve_DifferenceOfHessians(phi, {idimp, idimpp}, phi2, {idimp, idimp}, {idimpp, idimpp}, op::add_to(*A3[idim]));
+            Conv->convolve_DifferenceOfHessians(phi2, {idimp, idimpp}, phi, {idimp, idimp}, {idimpp, idimpp}, op::subtract_from(*A3[idim]));
             A3[idim]->apply_InverseLaplacian();
         }
         music::ilog << std::setw(70) << std::setfill(' ') << std::right << "took : " << std::setw(8) << get_wtime() - wtime << "s" << std::endl;
     }
+
+    ///... all non-linear terms are computed, free the convolution buffers
+    Conv.reset();
 
     ///... scale all potentials with respective growth factors
     phi *= g1;
@@ -638,25 +670,19 @@ int run( config_file& the_config )
     //======================================================================
 
     // Testing
-    // const std::string testing = the_config.get_value_safe<std::string>("testing", "test", "none");
+    const std::string testing = the_config.get_value_safe<std::string>("testing", "test", "none");
 
-    // if (testing != "none")
-    // {
-    //     music::wlog << "you are running in testing mode. No ICs, only diagnostic output will be written out!" << std::endl;
-    //     if (testing == "potentials_and_densities"){
-    //         testing::output_potentials_and_densities(the_config, ngrid, boxlen, phi, phi2, phi3a, phi3b, A3);
-    //     }
-    //     else if (testing == "velocity_displacement_symmetries"){
-    //         testing::output_velocity_displacement_symmetries(the_config, ngrid, boxlen, vfac, Dplus0, phi, phi2, phi3, A3);
-    //     }
-    //     else if (testing == "convergence"){
-    //         testing::output_convergence(the_config, the_cosmo_calc.get(), ngrid, boxlen, vfac, Dplus0, phi, phi2, phi3, A3);
-    //     }
-    //     else{
-    //         music::flog << "unknown test '" << testing << "'" << std::endl;
-    //         std::abort();
-    //     }
-    // }
+    if (testing == "potentials_and_densities")
+    {
+        music::wlog << "you are running in testing mode. No ICs, only diagnostic output will be written out!" << std::endl;
+        if (LPTorder < 3)
+        {
+            music::elog << "testing mode 'potentials_and_densities' requires LPTorder = 3" << std::endl;
+            throw std::runtime_error("testing mode 'potentials_and_densities' requires LPTorder = 3");
+        }
+        testing::output_potentials_and_densities(the_config, ngrid, boxlen, phi, phi2, phi3a, phi3b, A3);
+        return 0;
+    }
 
     //==============================================================//
     // main output loop, loop over all species that are enabled

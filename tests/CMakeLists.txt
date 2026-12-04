@@ -147,6 +147,13 @@ add_regression_test(
     test_2lpt_baryons_swift.hdf5
 )
 
+# all 2LPT/3LPT potentials and densities (testing mode 'potentials_and_densities')
+add_regression_test(
+    test_lpt_terms
+    test_lpt_terms.conf
+    test_lpt_terms.hdf5
+)
+
 add_plane_wave_test(
     test_plane_wave_model1
     test_plane_wave_model1.conf
@@ -170,6 +177,19 @@ add_plane_wave_test(
     plane_wave_model3_output.hdf5
     test_plane_wave_model3.py
 )
+
+# plane waves at wave numbers whose pair products are not resolved by the grid: checks that
+# phi(3a) is the truncation of the analytical solution (single dealiased triple product).
+# The naive convolver aliases these modes by design.
+if(CONVOLVER_TYPE STREQUAL "ORSZAG")
+    add_plane_wave_test(
+        test_plane_wave_model3_highk
+        test_plane_wave_model3_highk.conf
+        plane_wave_model3_highk_diag.hdf5
+        plane_wave_model3_highk_output.hdf5
+        test_plane_wave_model3_highk.py
+    )
+endif()
 
 # Add a test to verify the comparison script itself works
 add_test(
@@ -225,6 +245,39 @@ if(MPI_CXX_FOUND)
     message(STATUS "Test test_mpi_consistency_3lpt: Registered (tests with 1, 2, and 4 MPI tasks)")
 else()
     message(STATUS "Test test_mpi_consistency: Skipped (MPI not available)")
+endif()
+
+#########################################################################################
+# Convolution (dealiasing) unit test: all BaseConvolver entry points vs. brute force
+#########################################################################################
+
+add_executable(test_convolver
+    ${CMAKE_CURRENT_SOURCE_DIR}/test_convolver.cc
+    ${PROJECT_SOURCE_DIR}/src/grid_fft.cc
+    ${PROJECT_SOURCE_DIR}/src/logger.cc
+)
+# same libraries, definitions and include paths as the main executable
+foreach(PROP LINK_LIBRARIES LINK_OPTIONS COMPILE_DEFINITIONS INCLUDE_DIRECTORIES)
+    get_target_property(PROP_VALUE ${PRGNAME} ${PROP})
+    if(PROP_VALUE)
+        set_property(TARGET test_convolver PROPERTY ${PROP} ${PROP_VALUE})
+    endif()
+endforeach()
+
+foreach(NGRID 8 12)
+    add_test(NAME test_convolver_N${NGRID} COMMAND $<TARGET_FILE:test_convolver> ${NGRID})
+    set_tests_properties(test_convolver_N${NGRID} PROPERTIES TIMEOUT 120 LABELS "convolver")
+endforeach()
+
+if(MPI_CXX_FOUND)
+    # uneven slab decompositions, incl. tasks without local k-space planes (N=8 on 6 tasks)
+    foreach(NGRID_NP "8;2" "8;6" "12;5")
+        list(GET NGRID_NP 0 NGRID)
+        list(GET NGRID_NP 1 NP)
+        add_test(NAME test_convolver_N${NGRID}_np${NP}
+                 COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} ${NP} --oversubscribe $<TARGET_FILE:test_convolver> ${NGRID})
+        set_tests_properties(test_convolver_N${NGRID}_np${NP} PROPERTIES TIMEOUT 120 LABELS "convolver;mpi")
+    endforeach()
 endif()
 
 #########################################################################################

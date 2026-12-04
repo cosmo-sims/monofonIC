@@ -65,11 +65,23 @@ Each test:
 - captures the gradient/curl fields written to the diagnostic HDF5 file (for `grad_phi{1,2,3[a,b]}` and `curl_A3c`), and
 - compares every LPT contribution that feeds the displacement field against the analytical expressions implemented in `tests/scripts/test_plane_wave_model*.py`.
 
+`test_plane_wave_model3_highk` repeats model 3 with mode number 8 on the 32³ grid. The waves are resolved, but products of two of them are not, so the grid can only hold the analytical solution truncated to the wave numbers below Nyquist. The test checks that `phi1`, `phi2` and `phi3a` are exactly this truncation. For `phi3a` this requires that the product of three fields is truncated only once, at the end (two successive 3/2-rule products fail this test).
+
 Because monofonIC outputs `phi(n) * g_n`, these comparisons also validate the growth factors implicitly. The scripts recompute `g1`, `g2`, `g3a`, `g3b`, `g3c` directly from the cosmology parameters in the config using the approximations documented in [arXiv:2205.11347](https://arxiv.org/abs/2205.11347), ensuring that both the spatial dependence and the amplitude evolution agree with the theory.
 
 The symbolic derivations for the plane-wave solutions are preserved in the Mathematica notebook `tests/validation/analytical_lpt_model1.nb`.
 
 > **Note:** Evaluating the growth factors requires either `scipy` or `mpmath` (the tests will use whichever is available).
+
+### Convolution Tests
+
+| Test Name | Description |
+|-----------|-------------|
+| `test_convolver_N{8,12}` | Unit test (`test_convolver.cc`) of the dealiased convolutions in `convolution.hh`. Every `BaseConvolver` entry point and output operator is compared against a brute-force truncated convolution sum evaluated directly in Fourier space, for random fields with power at all wave numbers (so any aliasing shows up). Required accuracy is 1e-12 relative (1e-5 in single precision). |
+| `test_convolver_N8_np{2,6}`, `test_convolver_N12_np5` | The same under MPI with uneven slab decompositions, including tasks without local k-space planes (MPI builds only). |
+| `test_lpt_terms` | All 2LPT/3LPT potentials (`phi2`, `phi3a`, `phi3b`, `A3x/y/z`) and their densities at 32³. It runs the testing mode `[testing] test = potentials_and_densities`, which writes these fields to `[output] fname_hdf5` and stops before particle output. |
+
+Convention: the convolutions drop the Nyquist modes of the input fields and set the Nyquist modes of the result to zero. Products of three fields (`convolve3`, used for the determinant term of `phi3a`) are the truncated product of all three fields, evaluated on a grid with 2N points per dimension. They are not two successive 3/2-rule products, and they do not depend on the order of the fields. The reference in `test_convolver.cc` is the full double sum over wave numbers.
 
 ## Running Tests
 

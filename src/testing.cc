@@ -30,7 +30,8 @@ void output_potentials_and_densities(
     size_t ngrid, real_t boxlen,
     Grid_FFT<real_t> &phi,
     Grid_FFT<real_t> &phi2,
-    Grid_FFT<real_t> &phi3,
+    Grid_FFT<real_t> &phi3a,
+    Grid_FFT<real_t> &phi3b,
     std::array<Grid_FFT<real_t> *, 3> &A3)
 {
     const std::string fname_hdf5 = the_config.get_value_safe<std::string>("output", "fname_hdf5", "output.hdf5");
@@ -57,7 +58,7 @@ void output_potentials_and_densities(
                 // compute densities associated to respective potentials as well
                 delta.kelem(idx)  = laplace * phi.kelem(idx);
                 delta2.kelem(idx) = laplace * phi2.kelem(idx);
-                delta3.kelem(idx) = laplace * phi3.kelem(idx); 
+                delta3.kelem(idx) = laplace * (phi3a.kelem(idx) + phi3b.kelem(idx));
             }
         }
     }
@@ -68,7 +69,8 @@ void output_potentials_and_densities(
 
     phi.FourierTransformBackward();
     phi2.FourierTransformBackward();
-    phi3.FourierTransformBackward();
+    phi3a.FourierTransformBackward();
+    phi3b.FourierTransformBackward();
     
     delta.FourierTransformBackward();
     delta2.FourierTransformBackward();
@@ -88,7 +90,8 @@ void output_potentials_and_densities(
 
     phi.Write_to_HDF5(fname_hdf5, "phi");
     phi2.Write_to_HDF5(fname_hdf5, "phi2");
-    phi3.Write_to_HDF5(fname_hdf5, "phi3");
+    phi3a.Write_to_HDF5(fname_hdf5, "phi3a");
+    phi3b.Write_to_HDF5(fname_hdf5, "phi3b");
 
     delta.Write_to_HDF5(fname_hdf5, "delta");
     delta2.Write_to_HDF5(fname_hdf5, "delta2");
