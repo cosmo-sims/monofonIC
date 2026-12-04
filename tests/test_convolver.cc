@@ -253,6 +253,9 @@ static bool run_tests(double tol)
     const spectrum ABC = convolve3(apply(A, dd(0, 1)), apply(B, dd(0, 2)), apply(C, dd(1, 2)));
     check("convolve_Hessians (3 fields)", ABC);
 
+    Conv.multiply_field(a, b, c, op::assign_to(out));
+    check("multiply_field (3 fields)", convolve3(apply(A, one), apply(B, one), apply(C, one)));
+
     // legacy mode: two successive truncated products of two fields
     Conv.set_legacy_triple(true);
     Conv.convolve_Hessians(a, {0, 1}, b, {0, 2}, c, {1, 2}, op::assign_to(out));

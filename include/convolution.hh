@@ -301,6 +301,27 @@ public:
             [&inr](size_t i, size_t j, size_t k) -> ccomplex_t {return  inr.kelem(i, j, k); },
             output_op);
     }
+
+    /// @brief performs the multiplication of three fields by convolving them in Fourier space
+    /// @tparam opp output operator type
+    /// @param inl first input field a
+    /// @param inm second input field b
+    /// @param inr third input field c
+    /// @param output_op output operator
+    template <typename opp>
+    void multiply_field(Grid_FFT<data_t> &inl, Grid_FFT<data_t> &inm, Grid_FFT<data_t> &inr, opp output_op)
+    {
+        // transform to FS in case fields are not
+        inl.FourierTransformForward();
+        inm.FourierTransformForward();
+        inr.FourierTransformForward();
+        // perform convolution of the three fields
+        static_cast<derived_t &>(*this).convolve3(
+            [&inl](size_t i, size_t j, size_t k) -> ccomplex_t {return  inl.kelem(i, j, k); },
+            [&inm](size_t i, size_t j, size_t k) -> ccomplex_t {return  inm.kelem(i, j, k); },
+            [&inr](size_t i, size_t j, size_t k) -> ccomplex_t {return  inr.kelem(i, j, k); },
+            output_op);
+    }
 };
 
 //! low-level implementation of convolutions -- naive convolution class, ignoring aliasing (no padding)

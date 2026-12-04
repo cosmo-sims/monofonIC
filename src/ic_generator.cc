@@ -446,6 +446,16 @@ int run( config_file& the_config )
 
         Conv->multiply_field(phi, phi , op::assign_to(delta_power)); // phi2 = zeta^2
 
+        // <zeta^2> for the g_NL term. It has to be taken before the scale dependence is applied,
+        // since that removes the mean of zeta^2
+        real_t var_zeta = 0.0;
+        if (nf != 0 && gnl != 0)
+        {
+            delta_power.FourierTransformBackward();
+            var_zeta = delta_power.mean();
+            delta_power.FourierTransformForward();
+        }
+
         if (nf != 0)
         {
             delta_power.assign_function_of_grids_kdep([&](auto k, auto delta_power) {
@@ -458,7 +468,9 @@ int run( config_file& the_config )
  
         delta_power.FourierTransformBackward();
         phi.FourierTransformBackward();
-        real_t var_phi = delta_power.mean();  // = <phi^2>
+        real_t var_phi = delta_power.mean();  // = <phi^2>, or zero if the scale dependence is applied (nf != 0)
+        if (nf == 0)
+            var_zeta = var_phi;
 
         music::ilog << "\n" << colors::BOLD << colors::HEADER << colors::SYM_DIAMOND << " Applying PNG modifications (local-type)" << colors::RESET << std::endl;
         if (fnl != 0)
@@ -475,7 +487,17 @@ int run( config_file& the_config )
             // delta^3 of the Gaussian field, in its own grid so that delta^2 is kept for the f_NL term
             Grid_FFT<real_t> delta_cube({ngrid, ngrid, ngrid}, {boxlen, boxlen, boxlen});
             delta_cube.FourierTransformForward(false);
-            Conv->multiply_field(delta_power, phi , op::assign_to(delta_cube)); // delta3 = delta^3
+            if (nf != 0)
+            {
+                // scale-dependent case: the factor (k/k0)^nf acts on zeta^2, which is then multiplied with zeta
+                Conv->multiply_field(delta_power, phi, op::assign_to(delta_cube));
+            }
+            else
+            {
+                // one product of three fields: (zeta^2) * zeta with zeta^2 truncated to the grid modes is not zeta^3
+                Conv->multiply_field(phi, phi, phi, op::assign_to(delta_cube)); // delta3 = zeta^3
+                Conv->release_triple();
+            }
 
             delta_cube.FourierTransformBackward();
             delta_power.FourierTransformBackward();
@@ -483,7 +505,7 @@ int run( config_file& the_config )
 
             phi.assign_function_of_grids_r([&](auto delta1, auto delta_power, auto delta_cube ){
                      return norm*(delta1 - fnl*(delta_power - var_phi)*3.0/5.0
-                                         - gnl*(delta_cube - 3*var_phi*delta1)*9.0/25.0) ;}, phi, delta_power, delta_cube);
+                                         - gnl*(delta_cube - 3*var_zeta*delta1)*9.0/25.0) ;}, phi, delta_power, delta_cube);
         }
         else
         {
