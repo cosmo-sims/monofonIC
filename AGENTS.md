@@ -37,6 +37,8 @@ For the build system and the code architecture see `README.md` and `tests/README
 - Concise yet informative. A class or function comment says what the code does and what a caller
   must know, in a few lines. No derivations, no history of how the code came to be.
 - Update `example.conf` and `tests/README.md` when a config option or a test is added.
+- Add the reference to `REFERENCES.md` when a method from the literature is added or replaced,
+  do this also if a method published only in another github reposity is adapted or added.
 
 ## Tests
 

@@ -55,6 +55,8 @@ If you use MUSIC2-monofonIC in your scientific work, you are required to acknowl
 
 You can find the respective BibTeX entries in the enclosed CITATION.bib file.
 
+The literature that the methods implemented in the code build on is listed in [REFERENCES.md](REFERENCES.md).
+
 ## Acknowledgments
 
 We acknowledge support from the European Research Council (ERC) under the European Union's Horizon 2020 research and innovation programmes during the development of this software (Grant agreement No. 679145).
