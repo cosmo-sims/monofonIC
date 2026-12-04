@@ -1,6 +1,6 @@
 # monofonIC release notes
 
-## v1.2b (unreleased)
+## v1.2b (4 December 2026)
 
 Changes since v1.1b (28 May 2026).
 
