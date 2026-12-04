@@ -675,6 +675,11 @@ int run( config_file& the_config )
     if (testing == "potentials_and_densities")
     {
         music::wlog << "you are running in testing mode. No ICs, only diagnostic output will be written out!" << std::endl;
+        if (LPTorder < 3)
+        {
+            music::elog << "testing mode 'potentials_and_densities' requires LPTorder = 3" << std::endl;
+            throw std::runtime_error("testing mode 'potentials_and_densities' requires LPTorder = 3");
+        }
         testing::output_potentials_and_densities(the_config, ngrid, boxlen, phi, phi2, phi3a, phi3b, A3);
         return 0;
     }

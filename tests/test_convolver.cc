@@ -31,9 +31,12 @@
 
 #include <cmath>
 #include <complex>
+#include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <functional>
 #include <iostream>
+#include <limits>
 #include <random>
 #include <string>
 #include <vector>
@@ -186,6 +189,16 @@ namespace
                 }
     }
 
+    // |x - ref|, or the largest double if that is not finite. std::max ignores NaN, and isnan
+    // cannot be relied on since the code is built with -ffast-math, hence the test of the bits
+    double absdiff(cplx x, cplx ref)
+    {
+        const double d = std::abs(x - ref);
+        std::uint64_t u;
+        std::memcpy(&u, &d, sizeof(u));
+        return (((u >> 52) & 0x7ff) == 0x7ff) ? std::numeric_limits<double>::max() : d;
+    }
+
     // max |g - s| / max |s| over all tasks
     double rel_error(Grid_FFT<real_t> &g, const spectrum &s)
     {
@@ -197,7 +210,7 @@ namespace
                     auto k3 = g.get_k3(i, j, k);
                     const int kx = swn(k3[0]), ky = swn(k3[1]), kz = swn(k3[2]);
                     const cplx ref = (retained(kx) && retained(ky) && retained(kz)) ? s(kx, ky, kz) : cplx(0.0);
-                    maxdiff = std::max(maxdiff, std::abs(cplx(g.kelem(i, j, k)) - ref));
+                    maxdiff = std::max(maxdiff, absdiff(cplx(g.kelem(i, j, k)), ref));
                     maxval = std::max(maxval, std::abs(ref));
                 }
 #if defined(USE_MPI)
@@ -307,9 +320,9 @@ static bool run_tests(double tol)
                 {
                     auto k3 = a.get_k3(i, j, k);
                     const int kx = swn(k3[0]), ky = swn(k3[1]), kz = swn(k3[2]);
-                    maxdiff = std::max(maxdiff, std::abs(cplx(a.kelem(i, j, k)) - stored(A, kx, ky, kz)));
-                    maxdiff = std::max(maxdiff, std::abs(cplx(b.kelem(i, j, k)) - stored(B, kx, ky, kz)));
-                    maxdiff = std::max(maxdiff, std::abs(cplx(c.kelem(i, j, k)) - stored(C, kx, ky, kz)));
+                    maxdiff = std::max(maxdiff, absdiff(cplx(a.kelem(i, j, k)), stored(A, kx, ky, kz)));
+                    maxdiff = std::max(maxdiff, absdiff(cplx(b.kelem(i, j, k)), stored(B, kx, ky, kz)));
+                    maxdiff = std::max(maxdiff, absdiff(cplx(c.kelem(i, j, k)), stored(C, kx, ky, kz)));
                 }
 #if defined(USE_MPI)
         MPI_Allreduce(MPI_IN_PLACE, &maxdiff, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
@@ -326,7 +339,11 @@ static bool run_tests(double tol)
 int main(int argc, char *argv[])
 {
 #if defined(USE_MPI)
-    MPI_Init(&argc, &argv);
+    // the threads only run between MPI calls
+    int thread_support;
+    MPI_Init_thread(&argc, &argv, MPI_THREAD_FUNNELED, &thread_support);
+    if (thread_support < MPI_THREAD_FUNNELED)
+        omp_set_num_threads(1);
     MPI_Comm_rank(MPI_COMM_WORLD, &CONFIG::MPI_task_rank);
     MPI_Comm_size(MPI_COMM_WORLD, &CONFIG::MPI_task_size);
     CONFIG::MPI_ok = true;

@@ -1,0 +1,43 @@
+# monofonIC release notes
+
+## v1.2b (unreleased)
+
+Changes since v1.1b (28 May 2026).
+
+### Changes that alter the generated ICs
+
+- **3LPT** (`LPTorder = 3`): phi(3a) is one dealiased triple product instead of two successive
+  3/2-rule products. About 3e-7 of the grid spacing rms in positions (32³ test).
+  `[setup] LegacyTripleProduct = yes` restores the old behaviour.
+- **g_NL, `nf = 0`**: cubic term as one dealiased triple product. About 1.5e-5 relative (64³,
+  `gnl = 1e5`). No legacy option.
+- **g_NL, `nf != 0`**: the variance in 3⟨ζ²⟩ζ is taken before the scale-dependent factor; it was
+  effectively zero. About 8.5e-4 relative (64³, `gnl = 1e5`, `nf = 0.5`). No legacy option.
+- **g_NL with f_NL**: g_NL is now also applied when f_NL is non-zero.
+- **`eisenstein` with `A_s`**: general normalisation instead of a constant tuned for one Omega_m.
+  Amplitudes change by a factor 1.024 for the Planck 2018 parameter sets.
+- **`CAMB_file` with `A_s`**: now requires `cosmology/sigma_8`; it was silently normalised to
+  `sigma_8 = 1`.
+- **Growth factors with radiation**: start on the radiation-era growing mode.
+- **2LPT and 3LPT with power in the Nyquist planes** (e.g. the MUSIC1 generator; not NGenIC): the
+  convolutions now drop the Nyquist planes of their input. Size not measured. No legacy option.
+
+### Other changes
+
+- **Change:** peak memory of 2LPT and 3LPT drops to 0.5–0.65 of v1.1b; with several MPI tasks the
+  LPT terms run 1.6–1.9 times faster.
+- **Change:** the glass interpolator is only built for glass particle loads.
+- **Addition:** SWIFT output with parallel HDF5, a cell tree (`Cells/`), a configurable number of
+  top-level cells and full provenance in `ICs_parameters`; always written in double precision.
+- **Addition:** tests `test_convolver`, `test_lpt_terms` and `test_plane_wave_model3_highk`.
+- **Fix:** MPI ghost exchange for uneven slab decompositions, which could give non-finite
+  particles for glass ICs.
+- **Fix:** MPI: growth rate columns of the cosmology tables were not updated on all tasks.
+- **Fix:** particle IDs that do not fit into 32 bits stop the code and ask for `UseLongids = true`
+  instead of wrapping.
+- **Fix:** scale-dependent non-Gaussianity requires `k0 > 0`; no inf or NaN at k = 0 for `nf < 0`.
+- **Fix:** CLASS plugin stops with the CLASS error message when CLASS fails to initialise, and no
+  longer reads through an uninitialised index for theta_matter.
+- **Fix:** `CAMB_file` returns zero beyond the tabulated range in k instead of aborting.
+- **Fix:** builds without MPI.
+- **Fix:** testing mode `potentials_and_densities` stops with an error unless `LPTorder = 3`.
