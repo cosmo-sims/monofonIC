@@ -4,6 +4,9 @@
 
 ### Other changes
 
+- **Change:** the 3LPT potentials are combined for particle output and grids are allocated later
+  and released earlier during output. Peak memory relative to v1.2b (384³): 0.84 (2LPT) and 0.91
+  (3LPT) with field output, 0.74 and 0.66 with SWIFT output.
 - **Change:** FFTW's OpenMP library is used when OpenMP is enabled, and the thread count of each
   FFT plan is chosen per grid. Avoids `FFTW_ESTIMATE` plans that are 25–100 times slower at some
   grid sizes and thread counts (e.g. 96³ with 32 threads).
