@@ -1,5 +1,13 @@
 # monofonIC release notes
 
+## Unreleased
+
+### Other changes
+
+- **Change:** FFTW's OpenMP library is used when OpenMP is enabled, and the thread count of each
+  FFT plan is chosen per grid. Avoids `FFTW_ESTIMATE` plans that are 25–100 times slower at some
+  grid sizes and thread counts (e.g. 96³ with 32 threads).
+
 ## v1.2b (4 December 2026)
 
 Changes since v1.1b (28 May 2026).
