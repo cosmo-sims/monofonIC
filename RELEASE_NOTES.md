@@ -7,6 +7,8 @@
 - **Change:** FFTW's OpenMP library is used when OpenMP is enabled, and the thread count of each
   FFT plan is chosen per grid. Avoids `FFTW_ESTIMATE` plans that are 25–100 times slower at some
   grid sizes and thread counts (e.g. 96³ with 32 threads).
+- **Fix:** the SWIFT, Gadget-HDF5 and AREPO output plugins no longer stop when `DoBaryons`,
+  `DoFixing`, `DoInversion`, `DoBaryonVrel`, `LPTorder`, `ParticleLoad` or `ParameterSet` are not set.
 
 ## v1.2b (4 December 2026)
 
