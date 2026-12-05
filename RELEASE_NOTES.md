@@ -4,6 +4,9 @@
 
 ### Other changes
 
+- **Change:** FFTW's OpenMP library is used when OpenMP is enabled, and the thread count of each
+  FFT plan is chosen per grid. Avoids `FFTW_ESTIMATE` plans that are 25–100 times slower at some
+  grid sizes and thread counts (e.g. 96³ with 32 threads).
 - **Fix:** PANPHASIA with old descriptors (`[Panph1,...]`) stopped with a floating point exception
   since the growth-factor update of 25 October 2025.
 - **Addition:** test `test_mpi_consistency_panphasia`.
