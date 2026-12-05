@@ -52,6 +52,12 @@ public:
     /// @brief destructor (virtual)
     virtual ~BaseConvolver() {}
 
+    /// @brief implements the square of one Fourier-space field (needs one field buffer less than convolve2)
+    /// @tparam kfunc field
+    /// @tparam opp output operator
+    template <typename kfunc, typename opp>
+    void convolve_square(kfunc kf, opp op) {}
+
     /// @brief implements convolution of two Fourier-space fields
     /// @tparam kfunc1 field 1
     /// @tparam kfunc2 field 2
@@ -152,6 +158,18 @@ public:
         // transform to FS in case fields are not
         inl.FourierTransformForward();
         inr.FourierTransformForward();
+        // the square of one Hessian needs only one field buffer
+        if (&inl == &inr && ((d2l[0] == d2r[0] && d2l[1] == d2r[1]) || (d2l[0] == d2r[1] && d2l[1] == d2r[0])))
+        {
+            static_cast<derived_t &>(*this).convolve_square(
+                [&inl,&d2l](size_t i, size_t j, size_t k) -> ccomplex_t {
+                    auto grad1 = inl.gradient(d2l[0],{i,j,k});
+                    auto grad2 = inl.gradient(d2l[1],{i,j,k});
+                    return grad1*grad2*inl.kelem(i, j, k);
+                },
+                output_op);
+            return;
+        }
         // perform convolution of Hessians
         static_cast<derived_t &>(*this).convolve2(
             // first Hessian
@@ -210,6 +228,33 @@ public:
                 return grad1*grad2*inr.kelem(i, j, k);
             },
             // -> output operator
+            output_op);
+    }
+
+    /// @brief square of the sum of three Hessians of one field in Fourier space (a_{,ij} + a_{,kl} + a_{,mn})^2
+    /// @tparam opp output operator type
+    /// @param in input field a
+    /// @param d2a directions of first Hessian (,ij)
+    /// @param d2b directions of second Hessian (,kl)
+    /// @param d2c directions of third Hessian (,mn)
+    /// @param output_op output operator
+    template <typename opp>
+    void convolve_SumOfHessiansSquare(Grid_FFT<data_t> &in, const std::array<int, 2> &d2a,
+                                      const std::array<int, 2> &d2b, const std::array<int, 2> &d2c,
+                                      opp output_op)
+    {
+        // transform to FS in case field is not
+        in.FourierTransformForward();
+        static_cast<derived_t &>(*this).convolve_square(
+            [&in, &d2a, &d2b, &d2c](size_t i, size_t j, size_t k) -> ccomplex_t {
+                auto grad11 = in.gradient(d2a[0],{i,j,k});
+                auto grad12 = in.gradient(d2a[1],{i,j,k});
+                auto grad21 = in.gradient(d2b[0],{i,j,k});
+                auto grad22 = in.gradient(d2b[1],{i,j,k});
+                auto grad31 = in.gradient(d2c[0],{i,j,k});
+                auto grad32 = in.gradient(d2c[1],{i,j,k});
+                return (grad11*grad12+grad21*grad22+grad31*grad32)*in.kelem(i, j, k);
+            },
             output_op);
     }
 
@@ -354,6 +399,27 @@ public:
     {
         delete fbuf1_;
         delete fbuf2_;
+    }
+
+    /// @brief square of one field
+    template <typename kfunc, typename opp>
+    void convolve_square(kfunc kf, opp output_op)
+    {
+        fbuf1_->FourierTransformForward(false);
+        this->copy_in(kf, *fbuf1_);
+        fbuf1_->FourierTransformBackward();
+
+#pragma omp parallel for
+        for (size_t i = 0; i < fbuf1_->ntot_; ++i)
+        {
+            (*fbuf1_).relem(i) *= (*fbuf1_).relem(i);
+        }
+        fbuf1_->FourierTransformForward();
+#pragma omp parallel for
+        for (size_t i = 0; i < fbuf1_->ntot_; ++i)
+        {
+            output_op(i, (*fbuf1_)[i]);
+        }
     }
 
     /// @brief convolution of two fields
@@ -508,7 +574,7 @@ private:
     level_t triple_; //!< products of three fields: 2N points along y and z, two shifted passes of N points along x
 
     size_t fsize_;                   //!< size of a field buffer (complex numbers)
-    ccomplex_t *f1p_, *f2p_;         //!< field buffers
+    ccomplex_t *f1p_, *f2p_;         //!< field buffers, the second one is allocated when two fields are multiplied
     ccomplex_t *f3p_, *f4p_;         //!< additional field buffers for triple products, allocated on demand
     std::vector<ccomplex_t> xphase_; //!< phase factors that shift a field by half a cell along x
     bool legacy_triple_ = false;     //!< products of three fields as two successive products of two fields
@@ -519,7 +585,7 @@ public:
     /// @param N grid size
     /// @param L grid length
     OrszagConvolver(const std::array<size_t, 3> &N, const std::array<real_t, 3> &L)
-        : BaseConvolver<data_t, OrszagConvolver<data_t>>(N, L), nzh_(N[2] / 2 + 1), f3p_(nullptr), f4p_(nullptr)
+        : BaseConvolver<data_t, OrszagConvolver<data_t>>(N, L), nzh_(N[2] / 2 + 1), f2p_(nullptr), f3p_(nullptr), f4p_(nullptr)
     {
 #if !defined(USE_MPI)
         nout_ = 1;
@@ -552,11 +618,10 @@ public:
         // all field buffers have the same size, so that they can be used for both kinds of products
         fsize_ = std::max(pair_.fsize, triple_.fsize);
         f1p_ = reinterpret_cast<ccomplex_t *>(FFTW_API(malloc)(fsize_ * sizeof(ccomplex_t)));
-        f2p_ = reinterpret_cast<ccomplex_t *>(FFTW_API(malloc)(fsize_ * sizeof(ccomplex_t)));
 
         this->prepare(pair_);
 
-        music::dlog.Print("[Conv] Orszag convolver allocated %.1f MB per task", double(2 * fsize_ + 2 * pair_.m[1] * nzhb_ + 2 * omp_get_max_threads() * pair_.rowsz) * sizeof(ccomplex_t) / (1 << 20));
+        music::dlog.Print("[Conv] Orszag convolver allocated %.1f MB per task", double(fsize_ + 2 * pair_.m[1] * nzhb_ + 2 * omp_get_max_threads() * pair_.rowsz) * sizeof(ccomplex_t) / (1 << 20));
     }
 
     /// @brief destructor
@@ -565,7 +630,8 @@ public:
         this->release(pair_);
         this->release_triple();
         FFTW_API(free)(f1p_);
-        FFTW_API(free)(f2p_);
+        if (f2p_ != nullptr)
+            FFTW_API(free)(f2p_);
     }
 
     /// @brief free the additional buffers and plans that products of three fields need.
@@ -586,6 +652,18 @@ public:
     /// three fields and it depends on their order. Only meant to reproduce ICs of earlier versions.
     void set_legacy_triple(bool legacy) { legacy_triple_ = legacy; }
 
+    /// @brief square of one field, uses only the first field buffer
+    /// @tparam kfunc abstract function type generating data for the field
+    /// @tparam opp abstract function type for the output operation
+    template <typename kfunc, typename opp>
+    void convolve_square(kfunc kf, opp output_op)
+    {
+        ccomplex_t *f[1] = {f1p_};
+        this->insert(kf, f[0], pair_, false);
+        this->multiply(f, pair_, true);
+        this->unpad(output_op, pair_, f[0], nullptr);
+    }
+
     /// @brief convolve two fields
     /// @tparam kfunc1 abstract function type generating data for the first field
     /// @tparam kfunc2 abstract function type generating data for the second field
@@ -593,6 +671,7 @@ public:
     template <typename kfunc1, typename kfunc2, typename opp>
     void convolve2(kfunc1 kf1, kfunc2 kf2, opp output_op)
     {
+        this->allocate_second_buffer();
         ccomplex_t *f[2] = {f1p_, f2p_};
         this->insert(kf1, f[0], pair_, false);
         this->insert(kf2, f[1], pair_, false);
@@ -608,6 +687,7 @@ public:
     template <typename kfunc1, typename kfunc2, typename kfunc3, typename opp>
     void convolve3(kfunc1 kf1, kfunc2 kf2, kfunc3 kf3, opp output_op)
     {
+        this->allocate_second_buffer();
         if (legacy_triple_)
         {
             ccomplex_t *f[2] = {f1p_, f2p_};
@@ -642,6 +722,13 @@ public:
     }
 
 private:
+
+    //! allocate the second field buffer on first use
+    void allocate_second_buffer()
+    {
+        if (f2p_ == nullptr)
+            f2p_ = reinterpret_cast<ccomplex_t *>(FFTW_API(malloc)(fsize_ * sizeof(ccomplex_t)));
+    }
 
     //! set the grid sizes of a level and determine how its x-slices are distributed
     void set_layout(level_t &lv, int nf, const std::array<size_t, 3> &m)
@@ -786,12 +873,14 @@ private:
 
     /// @brief product of the lv.nf fields f[0..nf-1] on the grid of the level, truncated to the compact modes in y and z.
     /// The result is stored in f[0] with the layout of the input, the other fields are overwritten.
-    void multiply(ccomplex_t *const *f, const level_t &lv)
+    /// With square = true only f[0] is used and the result is its square.
+    void multiply(ccomplex_t *const *f, const level_t &lv, bool square = false)
     {
-        const size_t nf = size_t(lv.nf), m0 = lv.m[0], m1 = lv.m[1], m2 = lv.m[2], mzh = lv.mzh;
+        const size_t nf = square ? 1 : size_t(lv.nf), m0 = lv.m[0], m1 = lv.m[1], m2 = lv.m[2], mzh = lv.mzh;
+        const size_t nfac = square ? 2 : nf; // number of factors of the product
 
         // normalisation of the unnormalised FFTs, the input fields are normalised by 1/sqrt(N^3) each
-        const real_t norm = std::pow(real_t(np_[0]) * real_t(np_[1]) * real_t(np_[2]), -real_t(0.5) * real_t(nf - 1)) / (real_t(m0) * real_t(m1) * real_t(m2));
+        const real_t norm = std::pow(real_t(np_[0]) * real_t(np_[1]) * real_t(np_[2]), -real_t(0.5) * real_t(nfac - 1)) / (real_t(m0) * real_t(m1) * real_t(m2));
 
         // transform along x, then redistribute into x-slices [nx_local][N1][nzh]
         for (size_t a = 0; a < nf; ++a)
@@ -849,6 +938,9 @@ private:
                         for (size_t l = 0; l < m2; ++l)
                             x0[l] *= xa[l];
                     }
+                    if (square)
+                        for (size_t l = 0; l < m2; ++l)
+                            x0[l] *= x0[l];
 
                     FFTW_API(execute_dft_r2c)(lv.z_r2c, x0, reinterpret_cast<complex_t *>(r));
 
