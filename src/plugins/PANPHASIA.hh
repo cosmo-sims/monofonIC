@@ -204,6 +204,8 @@ namespace PANPHASIA1
       const real_t sqrt3{std::sqrt(3.0)}, sqrt27{std::sqrt(27.0)};
 
       // we will overwrite 'g', we can deallocate it while we prepare the panphasia field
+      // (reset() also clears the grid size, which is needed to allocate it again)
+      const auto n = g.n_;
       g.reset();
 
       clear_panphasia_thread_states();
@@ -487,6 +489,7 @@ namespace PANPHASIA1
       g3.reset();
       g4.reset();
 
+      g.n_ = n;
       g.allocate();
       g0.FourierInterpolateCopyTo(g);
 

@@ -1,5 +1,12 @@
 # monofonIC release notes
 
+## Unreleased
+
+### Other changes
+
+- **Fix:** PANPHASIA with old descriptors (`[Panph1,...]`) stopped with a floating point exception
+  since the growth-factor update of 25 October 2025.
+
 ## v1.2b (4 December 2026)
 
 Changes since v1.1b (28 May 2026).
