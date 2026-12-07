@@ -89,26 +89,25 @@ void create_grid_fft_plans(const std::array<size_t, 3> &n, bool distributed,
             FFTW_API(plan_with_nthreads)(nt);
             create_plans(plan, iplan);
 #if !defined(FFTW_MODE_PATIENT) && !defined(FFTW_MODE_MEASURE)
-            if (nt > 1)
-            {
-                int local_bad = (plan_has_unthreaded_outer_buffer(plan) ||
-                                 plan_has_unthreaded_outer_buffer(iplan))
-                                    ? 1
-                                    : 0;
-                int any_bad = local_bad;
+            // all tasks take part in the reduction and in every retry, also those with one thread
+            // (the thread count can differ between tasks), since creating distributed plans is collective
+            int local_bad = (nt > 1 && (plan_has_unthreaded_outer_buffer(plan) ||
+                                        plan_has_unthreaded_outer_buffer(iplan)))
+                                ? 1
+                                : 0;
+            int any_bad = local_bad;
 #if defined(USE_MPI)
-                if (distributed)
-                    MPI_Allreduce(&local_bad, &any_bad, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
+            if (distributed)
+                MPI_Allreduce(&local_bad, &any_bad, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
 #endif
-                if (any_bad)
-                {
-                    FFTW_API(destroy_plan)(plan);
-                    FFTW_API(destroy_plan)(iplan);
-                    plan = nullptr;
-                    iplan = nullptr;
-                    nt = (nt + 1) / 2;
-                    continue;
-                }
+            if (any_bad)
+            {
+                FFTW_API(destroy_plan)(plan);
+                FFTW_API(destroy_plan)(iplan);
+                plan = nullptr;
+                iplan = nullptr;
+                nt = (nt + 1) / 2;
+                continue;
             }
 #endif
             break;
