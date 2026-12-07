@@ -1,5 +1,12 @@
 # monofonIC release notes
 
+## Unreleased
+
+### Other changes
+
+- **Fix:** the regression tests pass in single precision builds. They compared to the double precision
+  references at 1e-9; the ICs agree to 5e-6.
+
 ## v1.2b (4 December 2026)
 
 Changes since v1.1b (28 May 2026).

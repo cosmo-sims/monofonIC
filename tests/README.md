@@ -9,6 +9,9 @@ The test suite consists of:
 - **1 MPI consistency test** that verifies identical results across different MPI task counts
 - **Reference HDF5 files** containing expected outputs
 - **Comparison script** that performs hybrid tolerance checking (exact for integers, 1e-9 relative tolerance for floats)
+  - single precision builds (`CODE_PRECISION=FLOAT`) are compared to the double precision references with
+    `compare_hdf5.py --single-precision`: floats must agree to 1e-5 of the largest value of each dataset,
+    particles are matched by `ParticleIDs`, and of the SWIFT cell tree only the total counts are compared
 - **CMake/CTest integration** for easy test execution
 - **GitHub Actions CI** support for automated testing
 
