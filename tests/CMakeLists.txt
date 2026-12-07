@@ -208,6 +208,7 @@ add_test(
             ${COMPARE_SCRIPT}
             ${Python3_EXECUTABLE}
             ${WNFILE_USE_MPI}
+            ${COMPARE_ARGS}
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
 )
 set_tests_properties(test_white_noise_file PROPERTIES
