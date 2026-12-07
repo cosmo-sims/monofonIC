@@ -396,6 +396,10 @@ int run( config_file& the_config )
         Grid_FFT<real_t,false> cwnoise({8,8,8}, {boxlen,boxlen,boxlen});
         cwnoise.Read_from_HDF5( the_config.get_value<std::string>("random", "ConstraintFieldFile"), 
                 the_config.get_value<std::string>("random", "ConstraintFieldName") );
+        //... normalise to unit variance
+        const real_t cstd = cwnoise.std();
+        music::ilog << "Constraint field has <W>=" << cwnoise.mean() << ", <W^2>-<W>^2=" << cstd << std::endl;
+        cwnoise /= cstd;
         cwnoise.FourierTransformForward();
 
         size_t ngrid_c = cwnoise.size(0), ngrid_c_2 = ngrid_c/2;
