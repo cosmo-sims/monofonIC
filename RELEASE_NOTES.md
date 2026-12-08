@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changes that alter the generated ICs
+
+- **g_NL** had the opposite sign to the convention of f_NL; both now expand the same Phi. All runs
+  with `gnl != 0`: 4.7e-4 relative rms in phi(1) (64³, 200 Mpc/h, `gnl = 1e5`; linear in gnl).
+
 ### Other changes
 
 - **Fix:** PANPHASIA with old descriptors (`[Panph1,...]`) stopped with a floating point exception
