@@ -220,9 +220,9 @@ void RNG_music::compute_random_numbers(void)
 {
   bool rndsign = pcf_->get_value_safe<bool>("random", "grafic_sign", false);
   bool music2_rng = pcf_->get_value_safe<bool>("random", "music2_rng", false);
-  if (music2_rng)
+  if (pcf_->contains_key("random", "music2_rng"))
   {
-    music::ilog.Print("MUSIC1 RNG plugin: using MUSIC2 compatible seeds");
+    music::wlog.Print("MUSIC1 RNG plugin: [random]/music2_rng has no effect and is ignored.");
   }
 
   //--- FILL ALL WHITE NOISE ARRAYS FOR WHICH WE NEED THE FULL FIELD ---//

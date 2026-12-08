@@ -14,6 +14,8 @@
 - **Addition:** tests `test_mpi_consistency_panphasia` and `test_mpi_consistency_music1`.
 - **Fix:** MUSIC1 `[random] cubesize` must be a power of 2; other values repeated rows of the noise.
 - **Fix:** MUSIC1 `[random] restart = yes` stops with an error; it crashed with a segmentation fault.
+- **Change:** MUSIC1 `[random] music2_rng` never had an effect; it now gives a warning and is no longer in
+  `example.conf`.
 
 ## v1.2b (4 December 2026)
 
