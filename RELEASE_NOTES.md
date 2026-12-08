@@ -2,11 +2,20 @@
 
 ## Unreleased
 
+### Changes that alter the generated ICs
+
+- **PANPHASIA, old descriptors (`[Panph1,...]`)**: the PANPHASIA grid is now at least `GridRes`.
+  It was `GridRes` rounded down to base·2ⁿ (base 9, `GridRes = 1728` gave 1152³) unless
+  `PanphasiaMinRootResolution` was larger, leaving the modes above its Nyquist frequency empty
+  (white-noise variance 0.27 instead of 1 at `GridRes = 54` with a 36³ grid). Configurations whose
+  grid was already ≥ `GridRes` are unchanged. Legacy option: `[random] PanphasiaLegacyGridSize = yes`.
+
 ### Other changes
 
 - **Fix:** PANPHASIA with old descriptors (`[Panph1,...]`) stopped with a floating point exception
   since the growth-factor update of 25 October 2025.
 - **Addition:** test `test_mpi_consistency_panphasia`.
+- **Fix:** PANPHASIA with old descriptors no longer hangs when `GridRes` is below half the descriptor base.
 
 ## v1.2b (4 December 2026)
 
