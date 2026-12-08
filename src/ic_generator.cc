@@ -329,6 +329,8 @@ int run( config_file& the_config )
                 music::ilog << "k_0      = " << colors::CONFIG_VALUE << std::setw(16) << k0 << colors::RESET << " h/Mpc" << std::endl;
             }
         }
+    }
+    if (fnl != 0.0 || gnl != 0.0 || norm != 1.0) {
         music::ilog << " norm     = " << colors::CONFIG_VALUE << std::setw(16) << norm << colors::RESET << std::endl;
     }
 
@@ -619,7 +621,7 @@ int run( config_file& the_config )
             real_t kmod = k.norm();
             ccomplex_t delta = wn * the_cosmo_calc->get_amplitude(kmod, delta_matter);
 
-            return delta / (kmod * kmod);
+            return norm * delta / (kmod * kmod);
         }, wnoise);
     }
     phi.zero_DC_mode();

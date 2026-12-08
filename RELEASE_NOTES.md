@@ -6,6 +6,8 @@
 
 - **g_NL** had the opposite sign to the convention of f_NL; both now expand the same Phi. All runs
   with `gnl != 0`: 4.7e-4 relative rms in phi(1) (64³, 200 Mpc/h, `gnl = 1e5`; linear in gnl).
+- **`cosmology/norm`** now also applies without f_NL and g_NL; it was ignored there. Configs with
+  `norm != 1` and `fnl = gnl = 0`: phi(1) is multiplied by norm.
 
 ### Other changes
 
