@@ -12,6 +12,7 @@
 - **Fix:** PANPHASIA with old descriptors (`[Panph1,...]`) stopped with a floating point exception
   since the growth-factor update of 25 October 2025.
 - **Addition:** tests `test_mpi_consistency_panphasia` and `test_mpi_consistency_music1`.
+- **Fix:** MUSIC1 `[random] cubesize` must be a power of 2; other values repeated rows of the noise.
 
 ## v1.2b (4 December 2026)
 

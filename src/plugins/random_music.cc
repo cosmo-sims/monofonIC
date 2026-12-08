@@ -118,6 +118,11 @@ public:
   void initialize_for_grid_structure()
   {
     ran_cube_size_ = pcf_->get_value_safe<unsigned>("random", "cubesize", DEF_RAN_CUBE_SIZE);
+    // all levels have a power of 2 resolution, so the cubes tile every level that is larger than a cube
+    if( ran_cube_size_ == 0 || !is_power_of_two(ran_cube_size_) ){
+      music::elog.Print("MUSIC1 RNG plugin: [random]/cubesize = %u must be a power of 2!", ran_cube_size_);
+      throw std::runtime_error("MUSIC1 RNG plugin: [random]/cubesize must be a power of 2");
+    }
     disk_cached_ = pcf_->get_value_safe<bool>("random", "disk_cached", true);
     restart_ = pcf_->get_value_safe<bool>("random", "restart", false);
 
