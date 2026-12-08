@@ -98,9 +98,9 @@ public:
     // make sure we're in real space
     g.FourierTransformBackward();
 
-    // copy over
+    // copy over: every task holds the full field, i is the global index
     #pragma omp parallel for
-    for( auto i = i0; i<Ni; ++i )
+    for( auto i = i0; i<i0+Ni; ++i )
     {
       size_t ip  = i-i0; // index in g
       for( auto j = j0; j<Nj; ++j )

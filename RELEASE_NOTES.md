@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changes that alter the generated ICs
+
+- **MUSIC1 generator with more than one MPI task**: every task now fills its slab; before, only
+  task 0 did and the other slabs were zero (noise variance about 1/N on N tasks). No legacy option.
+
 ### Other changes
 
 - **Fix:** PANPHASIA with old descriptors (`[Panph1,...]`) stopped with a floating point exception
