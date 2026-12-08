@@ -11,7 +11,7 @@
 
 - **Fix:** PANPHASIA with old descriptors (`[Panph1,...]`) stopped with a floating point exception
   since the growth-factor update of 25 October 2025.
-- **Addition:** test `test_mpi_consistency_panphasia`.
+- **Addition:** tests `test_mpi_consistency_panphasia` and `test_mpi_consistency_music1`.
 
 ## v1.2b (4 December 2026)
 
