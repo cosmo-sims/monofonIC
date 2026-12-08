@@ -19,6 +19,8 @@
 - **Fix:** PANPHASIA-HO errors while computing the field now stop the run instead of only being logged.
 - **Change:** PANPHASIA with old descriptors stops if `[setup] shift_x/y/z` are non-zero (they were ignored).
 - **Fix:** PANPHASIA descriptors longer than 100 characters are rejected instead of overflowing a buffer.
+- **Change:** non-MPI builds say that PANPHASIA needs an MPI build; documented with the Panph1 memory
+  use in `example.conf`.
 
 ## v1.2b (4 December 2026)
 

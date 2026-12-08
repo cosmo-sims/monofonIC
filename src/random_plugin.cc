@@ -68,6 +68,10 @@ std::unique_ptr<RNG_plugin> select_RNG_plugin(config_file &cf)
     {
         music::ilog.Print("Invalid/Unregistered random number generator plug-in encountered : %s", rngname.c_str());
         print_RNG_plugins();
+#if !defined(USE_MPI)
+        if (rngname == "PANPHASIA")
+            music::elog << "PANPHASIA is only available in MPI builds (cmake -DENABLE_MPI=ON)" << std::endl;
+#endif
         throw std::runtime_error("Unknown random number generator plug-in");
     }
     else
