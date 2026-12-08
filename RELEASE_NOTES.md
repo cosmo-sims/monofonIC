@@ -17,6 +17,8 @@
 - **Change:** MUSIC1 `[random] music2_rng` never had an effect; it now gives a warning and is no longer in
   `example.conf`.
 - **Change:** MUSIC1: removed a mean subtraction in the noise generator that had no effect.
+- **Addition:** MUSIC1 `[random] seed_hash = yes` makes nearby seeds give independent noise (by default
+  seeds 100 and 101 share 7 of 8 noise cubes at 64³); a warning when two levels share cubes.
 
 ## v1.2b (4 December 2026)
 
