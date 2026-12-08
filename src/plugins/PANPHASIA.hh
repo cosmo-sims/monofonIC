@@ -113,7 +113,6 @@ namespace PANPHASIA1
     // double translation_phase_;
     pan_state_ *lstate;
     int grid_p_;
-    int coordinate_system_shift_[3];
     int ix_abs_[3], ix_per_[3], ix_rel_[3], level_p_, lextra_;
 
     void clear_panphasia_thread_states(void)
@@ -167,9 +166,15 @@ namespace PANPHASIA1
         music::ilog.Print("PANPHASIA WARNING: PanphasiaMinRootResolution = %d below minimum recommended of 512", ngridminsize_panphasia);
       music::ilog.Print("PANPHASIA: running with %d threads", num_threads_);
 
-      coordinate_system_shift_[0] = -pcf_->get_value_safe<int>("setup", "shift_x", 0);
-      coordinate_system_shift_[1] = -pcf_->get_value_safe<int>("setup", "shift_y", 0);
-      coordinate_system_shift_[2] = -pcf_->get_value_safe<int>("setup", "shift_z", 0);
+      // MUSIC's zoom-region shifts have no counterpart in monofonIC and were never applied
+      for (const char *key : {"shift_x", "shift_y", "shift_z"})
+      {
+        if (pcf_->get_value_safe<int>("setup", key, 0) != 0)
+        {
+          music::elog << "PANPHASIA: [setup] " << key << " is not supported by monofonIC, remove it" << std::endl;
+          throw std::runtime_error("PANPHASIA: unsupported parameter.");
+        }
+      }
     }
 
     std::unique_ptr<panphasia_descriptor> pdescriptor_;
@@ -178,6 +183,12 @@ namespace PANPHASIA1
         : pcf_(pcf)
     {
       descriptor_string_ = pcf_->get_value<std::string>("random", "descriptor");
+      // the Fortran routines take the descriptor as a character(len=100)
+      if (descriptor_string_.size() > 100)
+      {
+        music::elog << "PANPHASIA: descriptor longer than 100 characters" << std::endl;
+        throw std::runtime_error("PANPHASIA: invalid descriptor.");
+      }
 
 #ifdef _OPENMP
       num_threads_ = omp_get_max_threads();

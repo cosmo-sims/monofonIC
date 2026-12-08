@@ -17,6 +17,8 @@
 - **Addition:** test `test_mpi_consistency_panphasia`.
 - **Fix:** PANPHASIA with old descriptors no longer hangs when `GridRes` is below half the descriptor base.
 - **Fix:** PANPHASIA-HO errors while computing the field now stop the run instead of only being logged.
+- **Change:** PANPHASIA with old descriptors stops if `[setup] shift_x/y/z` are non-zero (they were ignored).
+- **Fix:** PANPHASIA descriptors longer than 100 characters are rejected instead of overflowing a buffer.
 
 ## v1.2b (4 December 2026)
 
