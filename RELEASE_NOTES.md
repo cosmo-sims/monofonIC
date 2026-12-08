@@ -16,6 +16,7 @@
   since the growth-factor update of 25 October 2025.
 - **Addition:** test `test_mpi_consistency_panphasia`.
 - **Fix:** PANPHASIA with old descriptors no longer hangs when `GridRes` is below half the descriptor base.
+- **Fix:** PANPHASIA-HO errors while computing the field now stop the run instead of only being logged.
 
 ## v1.2b (4 December 2026)
 
