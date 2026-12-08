@@ -128,20 +128,18 @@ public:
 
     mem_cache_.assign(levelmax_ - levelmin_ + 1, (std::vector<real_t> *)NULL);
 
-    if (restart_ && !disk_cached_)
+    // the white noise is never stored on disk, so there is nothing to restart from
+    if (restart_)
     {
-      music::elog.Print("Cannot restart from mem cached random numbers.");
-      throw std::runtime_error("Cannot restart from mem cached random numbers.");
+      music::elog.Print("MUSIC1 RNG plugin: [random]/restart = yes is not supported, the white noise is not stored on disk.");
+      throw std::runtime_error("MUSIC1 RNG plugin: [random]/restart = yes is not supported");
     }
 
     //... determine seed/white noise file data to be applied
     parse_random_parameters();
 
-    if (!restart_)
-    {
-      //... compute the actual random numbers
-      compute_random_numbers();
-    }
+    //... compute the actual random numbers
+    compute_random_numbers();
 
     initialized_ = true;
   }
