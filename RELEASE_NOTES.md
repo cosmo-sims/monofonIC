@@ -21,6 +21,8 @@
 - **Fix:** the SWIFT, Gadget-HDF5 and AREPO output plugins no longer stop when `DoBaryons`,
   `DoFixing`, `DoInversion`, `DoBaryonVrel`, `LPTorder`, `ParticleLoad` or `ParameterSet` are not set;
   the header records `LPT Order = 3` if `LPTorder` is not set.
+- **Fix:** the regression tests pass in single precision builds. They compared to the double precision
+  references at 1e-9; the ICs agree to 5e-6.
 
 ## v1.2b (4 December 2026)
 
