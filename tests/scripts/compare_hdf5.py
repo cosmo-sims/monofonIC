@@ -80,8 +80,18 @@ def compare_datasets(dataset1, dataset2, name, rtol=1e-10, atol=1e-14, single=Fa
         data2 = data2[order[1]]
 
     if single and floats:
-        scale = np.max(np.abs(data1)) if data1.size else 0.0
-        max_abs_diff = np.max(np.abs(data1.astype(np.float64) - data2)) if data1.size else 0.0
+        d1 = data1.astype(np.float64)
+        d2 = np.asarray(data2, dtype=np.float64)
+        # as np.allclose in double precision: NaN never matches, infinities must agree exactly
+        n_nan = int(np.count_nonzero(np.isnan(d1)) + np.count_nonzero(np.isnan(d2)))
+        if n_nan:
+            return False, f"Float data mismatch: {n_nan} NaN values"
+        finite = np.isfinite(d1)
+        if not np.array_equal(finite, np.isfinite(d2)) or not np.array_equal(d1[~finite], d2[~finite]):
+            return False, "Float data mismatch: infinite values differ"
+        d1, d2 = d1[finite], d2[finite]
+        scale = np.max(np.abs(d1)) if d1.size else 0.0
+        max_abs_diff = np.max(np.abs(d1 - d2)) if d1.size else 0.0
         if max_abs_diff > SINGLE_RTOL * scale:
             return False, (f"Float data mismatch: max_abs_diff={max_abs_diff:.3e}, "
                            f"relative to max |value| {max_abs_diff / scale:.3e} (tolerance {SINGLE_RTOL:.0e})")
