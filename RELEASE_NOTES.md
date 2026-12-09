@@ -2,11 +2,25 @@
 
 ## Unreleased
 
+### Changes that alter the generated ICs
+
+- **2LPT** (`LPTorder >= 2`): the source is computed from squares only,
+  (tr H)²/2 − Σ H_ii²/2 − Σ_{i<j} H_ij². Round-off only: about 6e-16 relative in displacements
+  and velocities (256³ and 384³ tests). No legacy option.
+
 ### Other changes
 
+- **Change:** 2LPT needs one convolution buffer less: peak memory with field output is 0.61 of
+  v1.2b (384³).
+- **Change:** the 3LPT potentials are combined for particle output and grids are allocated later
+  and released earlier during output. Peak memory relative to v1.2b (384³): 0.84 (2LPT) and 0.91
+  (3LPT) with field output, 0.74 and 0.66 with SWIFT output.
 - **Fix:** PANPHASIA with old descriptors (`[Panph1,...]`) stopped with a floating point exception
   since the growth-factor update of 25 October 2025.
 - **Addition:** test `test_mpi_consistency_panphasia`.
+- **Fix:** the SWIFT, Gadget-HDF5 and AREPO output plugins no longer stop when `DoBaryons`,
+  `DoFixing`, `DoInversion`, `DoBaryonVrel`, `LPTorder`, `ParticleLoad` or `ParameterSet` are not set;
+  the header records `LPT Order = 3` if `LPTorder` is not set.
 
 ## v1.2b (4 December 2026)
 
