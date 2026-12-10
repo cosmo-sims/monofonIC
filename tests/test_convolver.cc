@@ -284,6 +284,25 @@ static bool run_tests(double tol)
     Conv.convolve_DifferenceOfHessians(a, {0, 1}, b, {0, 0}, {2, 2}, op::assign_to(out));
     check("convolve_DifferenceOfHessians", convolve(apply(A, dd(0, 1)), apply(B, [&](int x, int y, int z) { return dd(0, 0)(x, y, z) - dd(2, 2)(x, y, z); })));
 
+    // squares (one field buffer): same field and Hessian component on both sides, in either order
+    Conv.convolve_Hessians(a, {0, 1}, a, {0, 1}, op::assign_to(out));
+    check("convolve_Hessians (square)", convolve(apply(A, dd(0, 1)), apply(A, dd(0, 1))));
+    Conv.convolve_Hessians(a, {1, 2}, a, {2, 1}, op::assign_to(out));
+    check("convolve_Hessians (square, swapped indices)", convolve(apply(A, dd(1, 2)), apply(A, dd(1, 2))));
+
+    auto trace = [&](int x, int y, int z) { return dd(0, 0)(x, y, z) + dd(1, 1)(x, y, z) + dd(2, 2)(x, y, z); };
+    Conv.convolve_SumOfHessiansSquare(a, {0, 0}, {1, 1}, {2, 2}, op::assign_to(out));
+    check("convolve_SumOfHessiansSquare", convolve(apply(A, trace), apply(A, trace)));
+
+    // a square first allocates only one field buffer; a following product of two fields allocates the second
+    {
+        OrszagConvolver<real_t> Conv2({n, n, n}, {L, L, L});
+        Conv2.convolve_SumOfHessiansSquare(a, {0, 0}, {1, 1}, {2, 2}, op::assign_to(out));
+        check("convolve_SumOfHessiansSquare (new convolver)", convolve(apply(A, trace), apply(A, trace)));
+        Conv2.convolve_Hessians(a, {0, 0}, b, {1, 2}, op::assign_to(out));
+        check("convolve_Hessians (2 fields, after a square)", convolve(apply(A, dd(0, 0)), apply(B, dd(1, 2))));
+    }
+
     Conv.multiply_field(a, b, op::assign_to(out));
     const spectrum AB = convolve(apply(A, one), apply(B, one));
     check("multiply_field", AB);

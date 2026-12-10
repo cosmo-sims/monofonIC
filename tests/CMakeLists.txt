@@ -36,6 +36,14 @@ set(TEST_REFERENCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/references")
 set(TEST_SCRIPT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/scripts")
 set(COMPARE_SCRIPT "${TEST_SCRIPT_DIR}/compare_hdf5.py")
 
+# The references are written by a double precision build. A single precision build is compared to them
+# with the single precision tolerance of compare_hdf5.py.
+if(CODE_PRECISION STREQUAL "FLOAT")
+    set(COMPARE_ARGS "--single-precision")
+else()
+    set(COMPARE_ARGS "")
+endif()
+
 # Helper function to add a regression test
 # Usage: add_regression_test(<test_name> <config_file> <output_file>)
 function(add_regression_test TEST_NAME CONFIG_FILE OUTPUT_FILE)
@@ -53,6 +61,7 @@ function(add_regression_test TEST_NAME CONFIG_FILE OUTPUT_FILE)
             -DOUTPUT_FILE=${OUTPUT_PATH}
             -DREFERENCE_FILE=${REFERENCE_PATH}
             -DCOMPARE_SCRIPT=${COMPARE_SCRIPT}
+            -DCOMPARE_ARGS=${COMPARE_ARGS}
             -DPYTHON_EXECUTABLE=${Python3_EXECUTABLE}
             -P ${CMAKE_CURRENT_SOURCE_DIR}/run_test.cmake
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
