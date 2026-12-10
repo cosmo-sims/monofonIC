@@ -36,6 +36,14 @@ set(TEST_REFERENCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/references")
 set(TEST_SCRIPT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/scripts")
 set(COMPARE_SCRIPT "${TEST_SCRIPT_DIR}/compare_hdf5.py")
 
+# The references are written by a double precision build. A single precision build is compared to them
+# with the single precision tolerance of compare_hdf5.py.
+if(CODE_PRECISION STREQUAL "FLOAT")
+    set(COMPARE_ARGS "--single-precision")
+else()
+    set(COMPARE_ARGS "")
+endif()
+
 # Helper function to add a regression test
 # Usage: add_regression_test(<test_name> <config_file> <output_file>)
 function(add_regression_test TEST_NAME CONFIG_FILE OUTPUT_FILE)
@@ -53,6 +61,7 @@ function(add_regression_test TEST_NAME CONFIG_FILE OUTPUT_FILE)
             -DOUTPUT_FILE=${OUTPUT_PATH}
             -DREFERENCE_FILE=${REFERENCE_PATH}
             -DCOMPARE_SCRIPT=${COMPARE_SCRIPT}
+            -DCOMPARE_ARGS=${COMPARE_ARGS}
             -DPYTHON_EXECUTABLE=${Python3_EXECUTABLE}
             -P ${CMAKE_CURRENT_SOURCE_DIR}/run_test.cmake
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
@@ -269,6 +278,22 @@ if(MPI_CXX_FOUND)
         LABELS "mpi;regression"
     )
     message(STATUS "Test test_mpi_consistency_3lpt: Registered (tests with 1, 2, and 4 MPI tasks)")
+
+    # PANPHASIA with an old descriptor (Panph1), white noise only
+    add_test(
+        NAME test_mpi_consistency_panphasia
+        COMMAND bash ${MPI_TEST_SCRIPT}
+                $<TARGET_FILE:monofonIC>
+                ${TEST_CONFIG_DIR}/test_panphasia_mpi.conf
+                ${COMPARE_SCRIPT}
+                ${Python3_EXECUTABLE}
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    )
+    set_tests_properties(test_mpi_consistency_panphasia PROPERTIES
+        TIMEOUT 600
+        LABELS "mpi;regression"
+    )
+    message(STATUS "Test test_mpi_consistency_panphasia: Registered (tests with 1, 2, and 4 MPI tasks)")
 else()
     message(STATUS "Test test_mpi_consistency: Skipped (MPI not available)")
 endif()

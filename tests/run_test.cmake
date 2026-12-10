@@ -5,6 +5,7 @@
 #   OUTPUT_FILE - path where output will be written
 #   REFERENCE_FILE - path to reference HDF5 file
 #   COMPARE_SCRIPT - path to compare_hdf5.py
+#   COMPARE_ARGS - extra options for compare_hdf5.py (optional, e.g. --single-precision)
 #   PYTHON_EXECUTABLE - path to python interpreter
 
 # Check that all required variables are set
@@ -60,7 +61,7 @@ message("monofonIC completed successfully")
 # Run comparison script
 message("Comparing output to reference: ${REFERENCE_FILE}")
 execute_process(
-    COMMAND ${PYTHON_EXECUTABLE} ${COMPARE_SCRIPT} ${REFERENCE_FILE} ${OUTPUT_FILE}
+    COMMAND ${PYTHON_EXECUTABLE} ${COMPARE_SCRIPT} ${COMPARE_ARGS} ${REFERENCE_FILE} ${OUTPUT_FILE}
     RESULT_VARIABLE COMPARE_RESULT
     OUTPUT_VARIABLE COMPARE_OUTPUT
     ERROR_VARIABLE COMPARE_ERROR
