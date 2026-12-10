@@ -23,6 +23,13 @@
   the header records `LPT Order = 3` if `LPTorder` is not set.
 - **Fix:** the regression tests pass in single precision builds. They compared to the double precision
   references at 1e-9; the ICs agree to 5e-6.
+### Other changes
+
+- **Addition:** random generator `FILE` reads the white noise from an HDF5 file, e.g. one written with
+  `WhiteNoiseOnly = yes`. ICs agree with generating the noise directly to round-off (1e-15).
+- **Addition:** test `test_white_noise_file`.
+- **Change:** `WhiteNoiseOnly` writes the noise without `DoFixing` and `DoInversion`; they are applied
+  when the file is read, so one file serves both runs of a paired set.
 
 ## v1.2b (4 December 2026)
 

@@ -103,8 +103,6 @@ int run_white_noise_only( config_file& the_config )
 {
     const size_t ngrid = the_config.get_value<size_t>("setup", "GridRes");
     const real_t boxlen = the_config.get_value<double>("setup", "BoxLength");
-    const bool bDoFixing    = the_config.get_value_safe<bool>("setup", "DoFixing", false);
-    const bool bDoInversion = the_config.get_value_safe<bool>("setup", "DoInversion", false);
     const std::string fname_wn = the_config.get_value_safe<std::string>("output", "WhiteNoiseFile", "white_noise.hdf5");
 
     music::ilog << music::HRULE << std::endl;
@@ -112,8 +110,7 @@ int run_white_noise_only( config_file& the_config )
     music::ilog << "Only the white noise field is generated; no LPT fields or ICs are computed." << std::endl;
     music::ilog << std::setw(32) << std::left << "Grid resolution" << " : " << colors::CONFIG_VALUE << ngrid << "^3" << colors::RESET << std::endl;
     music::ilog << std::setw(32) << std::left << "Box length" << " : " << colors::CONFIG_VALUE << boxlen << colors::RESET << std::endl;
-    music::ilog << std::setw(32) << std::left << "Fixing of mode amplitudes" << " : " << colors::CONFIG_VALUE << (bDoFixing?"enabled":"disabled") << colors::RESET << std::endl;
-    music::ilog << std::setw(32) << std::left << "Inversion of phases" << " : " << colors::CONFIG_VALUE << (bDoInversion?"enabled":"disabled") << colors::RESET << std::endl;
+    music::ilog << "The field is written without fixing or inversion; DoFixing and DoInversion apply when it is read." << std::endl;
     music::ilog << std::setw(32) << std::left << "Output file" << " : " << colors::CONFIG_VALUE << fname_wn << colors::RESET << std::endl;
 
     Grid_FFT<real_t> wnoise({ngrid, ngrid, ngrid}, {boxlen, boxlen, boxlen});
@@ -124,15 +121,6 @@ int run_white_noise_only( config_file& the_config )
     the_random_number_generator->Fill_Grid(wnoise);
     music::ilog << std::setw(70) << std::setfill(' ') << std::right << "took : " << std::setw(8) << get_wtime() - wtime << "s" << std::endl;
 
-    if( bDoFixing || bDoInversion ){
-        wnoise.FourierTransformForward();
-        wnoise.apply_function_k( [&](auto wn){
-            if (bDoFixing){
-                wn = (std::fabs(wn) != 0.0) ? wn / std::fabs(wn) : wn;
-            }
-            return ((bDoInversion)? real_t{-1.0} : real_t{1.0}) * wn;
-        });
-    }
     wnoise.FourierTransformBackward();
 
     //... report the mean and variance of the real-space field
@@ -408,6 +396,10 @@ int run( config_file& the_config )
         Grid_FFT<real_t,false> cwnoise({8,8,8}, {boxlen,boxlen,boxlen});
         cwnoise.Read_from_HDF5( the_config.get_value<std::string>("random", "ConstraintFieldFile"), 
                 the_config.get_value<std::string>("random", "ConstraintFieldName") );
+        //... normalise to unit variance
+        const real_t cstd = cwnoise.std();
+        music::ilog << "Constraint field has <W>=" << cwnoise.mean() << ", <W^2>-<W>^2=" << cstd << std::endl;
+        cwnoise /= cstd;
         cwnoise.FourierTransformForward();
 
         size_t ngrid_c = cwnoise.size(0), ngrid_c_2 = ngrid_c/2;
