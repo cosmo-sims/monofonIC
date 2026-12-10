@@ -7,6 +7,11 @@
 - **2LPT** (`LPTorder >= 2`): the source is computed from squares only,
   (tr H)²/2 − Σ H_ii²/2 − Σ_{i<j} H_ij². Round-off only: about 6e-16 relative in displacements
   and velocities (256³ and 384³ tests). No legacy option.
+- **PANPHASIA, old descriptors (`[Panph1,...]`)**: the PANPHASIA grid is now at least `GridRes`.
+  It was `GridRes` rounded down to base·2ⁿ (base 9, `GridRes = 1728` gave 1152³) unless
+  `PanphasiaMinRootResolution` was larger, leaving the modes above its Nyquist frequency empty
+  (white-noise variance 0.27 instead of 1 at `GridRes = 54` with a 36³ grid). Configurations whose
+  grid was already ≥ `GridRes` are unchanged. Legacy option: `[random] PanphasiaLegacyGridSize = yes`.
 
 ### Other changes
 
@@ -23,6 +28,12 @@
   the header records `LPT Order = 3` if `LPTorder` is not set.
 - **Fix:** the regression tests pass in single precision builds. They compared to the double precision
   references at 1e-9; the ICs agree to 5e-6.
+- **Fix:** PANPHASIA with old descriptors no longer hangs when `GridRes` is below half the descriptor base.
+- **Fix:** PANPHASIA-HO errors while computing the field now stop the run instead of only being logged.
+- **Change:** PANPHASIA with old descriptors stops if `[setup] shift_x/y/z` are non-zero (they were ignored).
+- **Fix:** PANPHASIA descriptors longer than 100 characters are rejected instead of overflowing a buffer.
+- **Change:** non-MPI builds say that PANPHASIA needs an MPI build; documented with the Panph1 memory
+  use in `example.conf`.
 
 ## v1.2b (4 December 2026)
 
