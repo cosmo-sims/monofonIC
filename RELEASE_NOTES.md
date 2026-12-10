@@ -7,6 +7,8 @@
 - **2LPT** (`LPTorder >= 2`): the source is computed from squares only,
   (tr H)²/2 − Σ H_ii²/2 − Σ_{i<j} H_ij². Round-off only: about 6e-16 relative in displacements
   and velocities (256³ and 384³ tests). No legacy option.
+- **MUSIC1 generator with more than one MPI task**: every task now fills its slab; before, only
+  task 0 did and the other slabs were zero (noise variance about 1/N on N tasks). No legacy option.
 
 ### Other changes
 
@@ -23,6 +25,14 @@
   the header records `LPT Order = 3` if `LPTorder` is not set.
 - **Fix:** the regression tests pass in single precision builds. They compared to the double precision
   references at 1e-9; the ICs agree to 5e-6.
+- **Addition:** test `test_mpi_consistency_music1`.
+- **Fix:** MUSIC1 `[random] cubesize` must be a power of 2; other values repeated rows of the noise.
+- **Fix:** MUSIC1 `[random] restart = yes` stops with an error; it crashed with a segmentation fault.
+- **Change:** MUSIC1 `[random] music2_rng` never had an effect; it now gives a warning and is no longer in
+  `example.conf`.
+- **Change:** MUSIC1: removed a mean subtraction in the noise generator that had no effect.
+- **Addition:** MUSIC1 `[random] seed_hash = yes` makes nearby seeds give independent noise (by default
+  seeds 100 and 101 share 7 of 8 noise cubes at 64³); a warning when two levels share cubes.
 
 ## v1.2b (4 December 2026)
 

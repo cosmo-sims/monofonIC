@@ -14,6 +14,9 @@
 // 
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
+#include <array>
+#include <cstdint>
+
 #include <random_plugin.hh>
 #include "random_music_wnoise_generator.hh"
 
@@ -31,6 +34,7 @@ protected:
 
   bool disk_cached_;
   bool restart_;
+  bool seed_hash_;
   bool initialized_;
 
   std::vector<std::vector<real_t> *> mem_cache_;
@@ -60,6 +64,18 @@ protected:
     unsigned r{0}; // r will be lg(v)
     while (v >>= 1) r++;
     return r;
+  }
+
+  //! base seed of the random number cubes of a level, the cube seeds are base seed + cube index:
+  //! the seed itself, or with [random]/seed_hash = yes a 32 bit hash of seed and level
+  //! (mt19937 uses only the low 32 bits of a seed), using the SplitMix64 finaliser
+  long cube_baseseed( int ilevel ) const
+  {
+    if( !seed_hash_ ) return rngseeds_[ilevel];
+    uint64_t z = uint64_t(rngseeds_[ilevel]) + 0x9E3779B97F4A7C15ull * uint64_t(ilevel + 1);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    return long((z ^ (z >> 31)) & 0xffffffffull);
   }
 
 public:
@@ -98,9 +114,9 @@ public:
     // make sure we're in real space
     g.FourierTransformBackward();
 
-    // copy over
+    // copy over: every task holds the full field, i is the global index
     #pragma omp parallel for
-    for( auto i = i0; i<Ni; ++i )
+    for( auto i = i0; i<i0+Ni; ++i )
     {
       size_t ip  = i-i0; // index in g
       for( auto j = j0; j<Nj; ++j )
@@ -118,25 +134,29 @@ public:
   void initialize_for_grid_structure()
   {
     ran_cube_size_ = pcf_->get_value_safe<unsigned>("random", "cubesize", DEF_RAN_CUBE_SIZE);
+    // all levels have a power of 2 resolution, so the cubes tile every level that is larger than a cube
+    if( ran_cube_size_ == 0 || !is_power_of_two(ran_cube_size_) ){
+      music::elog.Print("MUSIC1 RNG plugin: [random]/cubesize = %u must be a power of 2!", ran_cube_size_);
+      throw std::runtime_error("MUSIC1 RNG plugin: [random]/cubesize must be a power of 2");
+    }
     disk_cached_ = pcf_->get_value_safe<bool>("random", "disk_cached", true);
     restart_ = pcf_->get_value_safe<bool>("random", "restart", false);
+    seed_hash_ = pcf_->get_value_safe<bool>("random", "seed_hash", false);
 
     mem_cache_.assign(levelmax_ - levelmin_ + 1, (std::vector<real_t> *)NULL);
 
-    if (restart_ && !disk_cached_)
+    // the white noise is never stored on disk, so there is nothing to restart from
+    if (restart_)
     {
-      music::elog.Print("Cannot restart from mem cached random numbers.");
-      throw std::runtime_error("Cannot restart from mem cached random numbers.");
+      music::elog.Print("MUSIC1 RNG plugin: [random]/restart = yes is not supported, the white noise is not stored on disk.");
+      throw std::runtime_error("MUSIC1 RNG plugin: [random]/restart = yes is not supported");
     }
 
     //... determine seed/white noise file data to be applied
     parse_random_parameters();
 
-    if (!restart_)
-    {
-      //... compute the actual random numbers
-      compute_random_numbers();
-    }
+    //... compute the actual random numbers
+    compute_random_numbers();
 
     initialized_ = true;
   }
@@ -217,10 +237,22 @@ void RNG_music::compute_random_numbers(void)
 {
   bool rndsign = pcf_->get_value_safe<bool>("random", "grafic_sign", false);
   bool music2_rng = pcf_->get_value_safe<bool>("random", "music2_rng", false);
-  if (music2_rng)
+  if (pcf_->contains_key("random", "music2_rng"))
   {
-    music::ilog.Print("MUSIC1 RNG plugin: using MUSIC2 compatible seeds");
+    music::wlog.Print("MUSIC1 RNG plugin: [random]/music2_rng has no effect and is ignored.");
   }
+
+  if (seed_hash_)
+  {
+    music::ilog.Print("MUSIC1 RNG plugin: cube seeds are hashed from seed and level ([random]/seed_hash = yes)");
+  }
+
+  //... level, first cube seed (low 32 bits) and number of cubes of each level drawn from a seed
+  std::vector<std::array<uint64_t, 3>> cube_seeds;
+  auto record_cube_seeds = [&](int ilevel) {
+    const uint64_t n = randc_[ilevel]->ncubes_;
+    cube_seeds.push_back({uint64_t(ilevel), uint64_t(randc_[ilevel]->baseseed_) & 0xffffffffull, n * n * n});
+  };
 
   //--- FILL ALL WHITE NOISE ARRAYS FOR WHICH WE NEED THE FULL FIELD ---//
 
@@ -233,7 +265,10 @@ void RNG_music::compute_random_numbers(void)
     if (rngfnames_[levelmin_seed_].size() > 0)
       randc_[levelmin_seed_] = new rng(1 << levelmin_seed_, rngfnames_[levelmin_seed_], rndsign);
     else
-      randc_[levelmin_seed_] = new rng(1 << levelmin_seed_, ran_cube_size_, rngseeds_[levelmin_seed_], true);
+    {
+      randc_[levelmin_seed_] = new rng(1 << levelmin_seed_, ran_cube_size_, cube_baseseed(levelmin_seed_), true);
+      record_cube_seeds(levelmin_seed_);
+    }
 
     for (int i = levelmin_seed_ + 1; i <= levelmin_; ++i)
     {
@@ -242,7 +277,8 @@ void RNG_music::compute_random_numbers(void)
       if (rngfnames_[i].size() > 0)
         music::wlog.Print("Warning: Cannot use filenames for higher levels currently! Ignoring!");
 
-      randc_[i] = new rng(*randc_[i - 1], ran_cube_size_, rngseeds_[i], music2_rng, true);
+      randc_[i] = new rng(*randc_[i - 1], ran_cube_size_, cube_baseseed(i), music2_rng, true);
+      record_cube_seeds(i);
       delete randc_[i - 1];
       randc_[i - 1] = NULL;
     }
@@ -255,7 +291,7 @@ void RNG_music::compute_random_numbers(void)
       randc_[levelmin_seed_] = new rng(1 << levelmin_seed_, rngfnames_[levelmin_seed_], rndsign);
     else
       randc_[levelmin_seed_] =
-          new rng(1 << levelmin_seed_, ran_cube_size_, rngseeds_[levelmin_seed_], true); //, x0, lx );
+          new rng(1 << levelmin_seed_, ran_cube_size_, cube_baseseed(levelmin_seed_), true); //, x0, lx );
 
     for (int ilevel = levelmin_seed_ - 1; ilevel >= (int)levelmin_; --ilevel)
     {
@@ -285,8 +321,23 @@ void RNG_music::compute_random_numbers(void)
     if (rngfnames_[levelmin_].size() > 0)
       randc_[levelmin_] = new rng(1 << levelmin_, rngfnames_[levelmin_], rndsign);
     else
-      randc_[levelmin_] = new rng(1 << levelmin_, ran_cube_size_, rngseeds_[levelmin_], true);
+    {
+      randc_[levelmin_] = new rng(1 << levelmin_, ran_cube_size_, cube_baseseed(levelmin_), true);
+      record_cube_seeds(levelmin_);
+    }
   }
+
+  //... cube seeds are used modulo 2^32: two levels share cubes if their ranges of cube seeds overlap
+  for (size_t a = 0; a < cube_seeds.size(); ++a)
+    for (size_t b = a + 1; b < cube_seeds.size(); ++b)
+    {
+      const uint64_t dab = (cube_seeds[b][1] - cube_seeds[a][1]) & 0xffffffffull;
+      const uint64_t dba = (cube_seeds[a][1] - cube_seeds[b][1]) & 0xffffffffull;
+      if (dab < cube_seeds[a][2] || dba < cube_seeds[b][2])
+        music::wlog.Print("MUSIC1 RNG plugin: levels %d and %d use some of the same random number cubes. "
+                          "Use seeds further apart or [random]/seed_hash = yes.",
+                          int(cube_seeds[a][0]), int(cube_seeds[b][0]));
+    }
 
 // if( levelmax_ == levelmin_ )
 #if 0

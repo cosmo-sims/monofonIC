@@ -268,6 +268,22 @@ if(MPI_CXX_FOUND)
         LABELS "mpi;regression"
     )
     message(STATUS "Test test_mpi_consistency_panphasia: Registered (tests with 1, 2, and 4 MPI tasks)")
+
+    # MUSIC1 generator, white noise only
+    add_test(
+        NAME test_mpi_consistency_music1
+        COMMAND bash ${MPI_TEST_SCRIPT}
+                $<TARGET_FILE:monofonIC>
+                ${TEST_CONFIG_DIR}/test_music1_mpi.conf
+                ${COMPARE_SCRIPT}
+                ${Python3_EXECUTABLE}
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    )
+    set_tests_properties(test_mpi_consistency_music1 PROPERTIES
+        TIMEOUT 600
+        LABELS "mpi;regression"
+    )
+    message(STATUS "Test test_mpi_consistency_music1: Registered (tests with 1, 2, and 4 MPI tasks)")
 else()
     message(STATUS "Test test_mpi_consistency: Skipped (MPI not available)")
 endif()
