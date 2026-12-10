@@ -9,6 +9,9 @@ The test suite consists of:
 - **1 MPI consistency test** that verifies identical results across different MPI task counts
 - **Reference HDF5 files** containing expected outputs
 - **Comparison script** that performs hybrid tolerance checking (exact for integers, 1e-9 relative tolerance for floats)
+  - single precision builds (`CODE_PRECISION=FLOAT`) are compared to the double precision references with
+    `compare_hdf5.py --single-precision`: floats must agree to 1e-5 of the largest value of each dataset,
+    particles are matched by `ParticleIDs`, and of the SWIFT cell tree only the total counts are compared
 - **CMake/CTest integration** for easy test execution
 - **GitHub Actions CI** support for automated testing
 
@@ -78,7 +81,7 @@ The symbolic derivations for the plane-wave solutions are preserved in the Mathe
 
 | Test Name | Description |
 |-----------|-------------|
-| `test_convolver_N{8,12}` | Unit test (`test_convolver.cc`) of the dealiased convolutions in `convolution.hh`. Every `BaseConvolver` entry point and output operator is compared against a brute-force truncated convolution sum evaluated directly in Fourier space, for random fields with power at all wave numbers (so any aliasing shows up). Required accuracy is 1e-12 relative (1e-5 in single precision). |
+| `test_convolver_N{8,12}` | Unit test (`test_convolver.cc`) of the dealiased convolutions in `convolution.hh`. Every `BaseConvolver` entry point (including the squares, which use one field buffer) and output operator is compared against a brute-force truncated convolution sum evaluated directly in Fourier space, for random fields with power at all wave numbers (so any aliasing shows up). Required accuracy is 1e-12 relative (1e-5 in single precision). |
 | `test_convolver_N8_np{2,6}`, `test_convolver_N12_np5` | The same under MPI with uneven slab decompositions, including tasks without local k-space planes (MPI builds only). |
 | `test_lpt_terms` | All 2LPT/3LPT potentials (`phi2`, `phi3a`, `phi3b`, `A3x/y/z`) and their densities at 32³. It runs the testing mode `[testing] test = potentials_and_densities`, which writes these fields to `[output] fname_hdf5` and stops before particle output. |
 
