@@ -330,8 +330,11 @@ int run( config_file& the_config )
             }
         }
     }
-    if (fnl != 0.0 || gnl != 0.0 || norm != 1.0) {
+    if (fnl != 0.0 || gnl != 0.0) {
         music::ilog << " norm     = " << colors::CONFIG_VALUE << std::setw(16) << norm << colors::RESET << std::endl;
+    } else if (norm != 1.0) {
+        // norm rescales non-Gaussian runs (e.g. to the sigma_8 of their Gaussian counterpart); Gaussian runs use A_s or sigma_8
+        music::wlog << "cosmology/norm = " << norm << " has no effect without fnl or gnl; it is ignored." << std::endl;
     }
 
     // the_cosmo_calc->compute_sigma_bc();
@@ -635,7 +638,7 @@ int run( config_file& the_config )
             real_t kmod = k.norm();
             ccomplex_t delta = wn * the_cosmo_calc->get_amplitude(kmod, delta_matter);
 
-            return norm * delta / (kmod * kmod);
+            return delta / (kmod * kmod);
         }, wnoise);
     }
     phi.zero_DC_mode();
