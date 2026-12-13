@@ -255,7 +255,16 @@ int run( config_file& the_config )
     //! enable also back-scaled decaying relative velocity mode? only first order!
     const bool bDoLinearBCcorr = the_config.get_value_safe<bool>("setup", "DoBaryonVrel", false);
     music::ilog << "Baryon linear relative velocity mode is " << colors::CONFIG_VALUE << (bDoLinearBCcorr?"enabled":"disabled") << colors::RESET << std::endl;
-    // compute mass fractions 
+    //! perturb the particle masses with the baryon-CDM density difference? (no: uniform masses, both species follow total matter)
+    const bool bBaryonMassPerturbations = the_config.get_value_safe<bool>("setup", "BaryonMassPerturbations", true);
+    if( bDoBaryons ){
+        music::ilog << "Baryon-CDM mass perturbations are " << colors::CONFIG_VALUE << (bBaryonMassPerturbations?"enabled":"disabled") << colors::RESET << std::endl;
+        if( !bBaryonMassPerturbations && bDoLinearBCcorr ){
+            music::wlog << "BaryonMassPerturbations = no with DoBaryonVrel = yes: the relative velocity is kept, "
+                        << "but not the baryon-CDM density difference it belongs to." << std::endl;
+        }
+    }
+    // compute mass fractions
     std::map< cosmo_species, double > Omega;
     if( bDoBaryons ){
         double Om = the_cosmo_calc->cosmo_param_["Omega_m"];
@@ -881,6 +890,8 @@ int run( config_file& the_config )
         if( species_list.size() == 1 ){
             C_species = 0.0;
         }
+        //! coefficient of the baryon-CDM density difference in the species density (masses, Eulerian amplitude)
+        const real_t C_mass = bBaryonMassPerturbations ? C_species : real_t(0.0);
 
         // main loop block
         {
@@ -929,7 +940,7 @@ int run( config_file& the_config )
                 rho.FourierTransformBackward();
 
                 rho.apply_function_r( [&]( auto prho ){
-                    return (1.0 + C_species * prho) * Omega[this_species] * munit;
+                    return (1.0 + C_mass * prho) * Omega[this_species] * munit;
                 });
                 
                 if( the_output_plugin->write_species_as( this_species ) == output_type::particles ){
@@ -963,7 +974,7 @@ int run( config_file& the_config )
                 rho.FourierTransformBackward();
                 
                 rho.apply_function_r( [&]( auto prho ){
-                    return std::sqrt( 1.0 + C_species * prho );
+                    return std::sqrt( 1.0 + C_mass * prho );
                 });
 
                 //======================================================================

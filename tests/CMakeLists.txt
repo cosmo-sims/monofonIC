@@ -156,6 +156,15 @@ add_regression_test(
     test_2lpt_baryons_swift.hdf5
 )
 
+# baryons with uniform particle masses (BaryonMassPerturbations = no); CLASS gives a baryon-CDM difference
+if(ENABLE_CLASS)
+    add_regression_test(
+        test_2lpt_baryons_uniform_mass_swift
+        test_2lpt_baryons_uniform_mass_swift.conf
+        test_2lpt_baryons_uniform_mass_swift.hdf5
+    )
+endif()
+
 # all 2LPT/3LPT potentials and densities (testing mode 'potentials_and_densities')
 add_regression_test(
     test_lpt_terms

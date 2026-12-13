@@ -25,6 +25,7 @@ The test suite consists of:
 | `test_2lpt_baryons_generic` | 2LPT | sc (32³) | Yes | No | Generic HDF5 |
 | `test_2lpt_baryons_vrel_gadget` | 2LPT | sc (32³) | Yes | Yes | Gadget HDF5 |
 | `test_2lpt_baryons_swift` | 2LPT | sc (32³) | Yes | No | SWIFT HDF5 |
+| `test_2lpt_baryons_uniform_mass_swift` | 2LPT | sc (32³) | Yes, uniform masses (CLASS) | No | SWIFT HDF5 |
 
 All tests use:
 - Grid resolution: 32³ (fast execution)
