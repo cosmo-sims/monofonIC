@@ -252,18 +252,18 @@ int run( config_file& the_config )
     //! do baryon ICs?
     const bool bDoBaryons = the_config.get_value_safe<bool>("setup", "DoBaryons", false );
     music::ilog << "Baryon ICs are " << colors::CONFIG_VALUE << (bDoBaryons?"enabled":"disabled") << colors::RESET << std::endl;
-    //! enable also back-scaled decaying relative velocity mode? only first order!
-    const bool bDoLinearBCcorr = the_config.get_value_safe<bool>("setup", "DoBaryonVrel", false);
-    music::ilog << "Baryon linear relative velocity mode is " << colors::CONFIG_VALUE << (bDoLinearBCcorr?"enabled":"disabled") << colors::RESET << std::endl;
-    //! perturb the particle masses with the baryon-CDM density difference? (no: uniform masses, both species follow total matter)
-    const bool bBaryonMassPerturbations = the_config.get_value_safe<bool>("setup", "BaryonMassPerturbations", true);
+    //! include the baryon-CDM relative mode? (no: uniform particle masses and no relative velocity, both species follow total matter)
+    const bool bDoBaryonCDMRelativeMode = the_config.get_value_safe<bool>("setup", "DoBaryonCDMRelativeMode", true);
+    //! enable also back-scaled decaying relative velocity mode? only first order! (part of the relative mode)
+    const bool bDoBaryonVrelInput = the_config.get_value_safe<bool>("setup", "DoBaryonVrel", false);
+    const bool bDoLinearBCcorr = bDoBaryonVrelInput && bDoBaryonCDMRelativeMode;
     if( bDoBaryons ){
-        music::ilog << "Baryon-CDM mass perturbations are " << colors::CONFIG_VALUE << (bBaryonMassPerturbations?"enabled":"disabled") << colors::RESET << std::endl;
-        if( !bBaryonMassPerturbations && bDoLinearBCcorr ){
-            music::wlog << "BaryonMassPerturbations = no with DoBaryonVrel = yes: the relative velocity is kept, "
-                        << "but not the baryon-CDM density difference it belongs to." << std::endl;
+        music::ilog << "Baryon-CDM relative mode is " << colors::CONFIG_VALUE << (bDoBaryonCDMRelativeMode?"enabled":"disabled") << colors::RESET << std::endl;
+        if( bDoBaryonVrelInput && !bDoBaryonCDMRelativeMode ){
+            music::wlog << "DoBaryonVrel = yes is ignored with DoBaryonCDMRelativeMode = no: the relative velocity is part of the relative mode." << std::endl;
         }
     }
+    music::ilog << "Baryon linear relative velocity mode is " << colors::CONFIG_VALUE << (bDoLinearBCcorr?"enabled":"disabled") << colors::RESET << std::endl;
     // compute mass fractions
     std::map< cosmo_species, double > Omega;
     if( bDoBaryons ){
@@ -891,7 +891,7 @@ int run( config_file& the_config )
             C_species = 0.0;
         }
         //! coefficient of the baryon-CDM density difference in the species density (masses, Eulerian amplitude)
-        const real_t C_mass = bBaryonMassPerturbations ? C_species : real_t(0.0);
+        const real_t C_mass = bDoBaryonCDMRelativeMode ? C_species : real_t(0.0);
 
         // main loop block
         {

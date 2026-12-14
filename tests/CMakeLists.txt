@@ -156,12 +156,12 @@ add_regression_test(
     test_2lpt_baryons_swift.hdf5
 )
 
-# baryons with uniform particle masses (BaryonMassPerturbations = no); CLASS gives a baryon-CDM difference
+# baryons without the baryon-CDM relative mode (DoBaryonCDMRelativeMode = no); CLASS gives a baryon-CDM difference
 if(ENABLE_CLASS)
     add_regression_test(
-        test_2lpt_baryons_uniform_mass_swift
-        test_2lpt_baryons_uniform_mass_swift.conf
-        test_2lpt_baryons_uniform_mass_swift.hdf5
+        test_2lpt_baryons_no_relative_mode_swift
+        test_2lpt_baryons_no_relative_mode_swift.conf
+        test_2lpt_baryons_no_relative_mode_swift.hdf5
     )
 endif()
 
