@@ -14,6 +14,8 @@
   grid was already ≥ `GridRes` are unchanged. Legacy option: `[random] PanphasiaLegacyGridSize = yes`.
 - **g_NL** had the opposite sign to the convention of f_NL; both now expand the same Phi. All runs
   with `gnl != 0`: 4.7e-4 relative rms in phi(1) (64³, 200 Mpc/h, `gnl = 1e5`; linear in gnl).
+- **MUSIC1 generator with more than one MPI task**: every task now fills its slab; before, only
+  task 0 did and the other slabs were zero (noise variance about 1/N on N tasks). No legacy option.
 
 ### Other changes
 
@@ -36,6 +38,14 @@
 - **Fix:** PANPHASIA descriptors longer than 100 characters are rejected instead of overflowing a buffer.
 - **Change:** `cosmology/norm` set without fnl or gnl gives a warning that it has no effect; it only
   applies to non-Gaussian runs.
+- **Addition:** test `test_mpi_consistency_music1`.
+- **Fix:** MUSIC1 `[random] cubesize` must be a power of 2; other values repeated rows of the noise.
+- **Fix:** MUSIC1 `[random] restart = yes` stops with an error; it crashed with a segmentation fault.
+- **Change:** MUSIC1 `[random] music2_rng` never had an effect; it now gives a warning and is no longer in
+  `example.conf`.
+- **Change:** MUSIC1: removed a mean subtraction in the noise generator that had no effect.
+- **Addition:** MUSIC1 `[random] seed_hash = yes` makes nearby seeds give independent noise (by default
+  seeds 100 and 101 share 7 of 8 noise cubes at 64³); a warning when two levels share cubes.
 
 ## v1.2b (4 December 2026)
 

@@ -74,9 +74,6 @@ protected:
   //! fills a subcube with random numbers
   double fill_cube(int i, int j, int k);
 
-  //! subtract a constant from an entire cube
-  void subtract_from_cube(int i, int j, int k, double val);
-
   //! copy random numbers from a cube to a full grid array
   template <class C>
   void copy_cube(int i, int j, int k, C &dat)

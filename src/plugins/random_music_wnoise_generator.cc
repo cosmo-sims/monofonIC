@@ -645,31 +645,6 @@ double music_wnoise_generator<T>::fill_cube(int i, int j, int k)
 }
 
 template <typename T>
-void music_wnoise_generator<T>::subtract_from_cube(int i, int j, int k, double val)
-{
-  i = (i + ncubes_) % ncubes_;
-  j = (j + ncubes_) % ncubes_;
-  k = (k + ncubes_) % ncubes_;
-
-  size_t icube = ((size_t)i * ncubes_ + (size_t)j) * ncubes_ + (size_t)k;
-
-  cubemap_iterator it = cubemap_.find(icube);
-
-  if (it == cubemap_.end())
-  {
-    music::elog.Print("Attempt to access unallocated RND cube %d,%d,%d in music_wnoise_generator::subtract_from_cube", i, j, k);
-    throw std::runtime_error("Attempt to access unallocated RND cube in music_wnoise_generator::subtract_from_cube");
-  }
-
-  size_t cubeidx = it->second;
-
-  for (int ii = 0; ii < (int)cubesize_; ++ii)
-    for (int jj = 0; jj < (int)cubesize_; ++jj)
-      for (int kk = 0; kk < (int)cubesize_; ++kk)
-        (*rnums_[cubeidx])(ii, jj, kk) -= val;
-}
-
-template <typename T>
 void music_wnoise_generator<T>::free_cube(int i, int j, int k)
 {
 
@@ -791,21 +766,6 @@ double music_wnoise_generator<T>::fill_all(void)
         kk = (kk + ncubes_) % ncubes_;
 
         sum += fill_cube(ii, jj, kk);
-      }
-
-//... subtract mean
-#pragma omp parallel for reduction(+ \
-                                   : sum)
-  for (int i = 0; i < (int)ncubes_; ++i)
-    for (int j = 0; j < (int)ncubes_; ++j)
-      for (int k = 0; k < (int)ncubes_; ++k)
-      {
-        int ii(i), jj(j), kk(k);
-
-        ii = (ii + ncubes_) % ncubes_;
-        jj = (jj + ncubes_) % ncubes_;
-        kk = (kk + ncubes_) % ncubes_;
-        subtract_from_cube(ii, jj, kk, sum / (ncubes_ * ncubes_ * ncubes_));
       }
 
   return sum / (ncubes_ * ncubes_ * ncubes_);

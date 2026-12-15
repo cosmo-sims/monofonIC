@@ -40,6 +40,7 @@ All tests use:
 |-----------|-------------|
 | `test_mpi_consistency` | Runs the same 2LPT configuration with 1, 2, and 4 MPI tasks and verifies outputs are identical |
 | `test_mpi_consistency_panphasia` | The same for the white noise of PANPHASIA with an old descriptor (`Panph1`, `WhiteNoiseOnly = yes`, 36³) |
+| `test_mpi_consistency_music1` | The same for the white noise of the MUSIC1 generator (`WhiteNoiseOnly = yes`, 32³) |
 
 **Purpose**: Ensures that MPI parallelization is deterministic and doesn't introduce non-determinism or bugs. This test catches:
 - MPI-related race conditions
