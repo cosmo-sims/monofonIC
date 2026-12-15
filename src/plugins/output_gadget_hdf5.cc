@@ -144,7 +144,8 @@ public:
     int do_fixing = cf_.get_value_safe<bool>("setup", "DoFixing", false);
     int do_invert = cf_.get_value_safe<bool>("setup", "DoInversion", false);
     int do_baryons = cf_.get_value_safe<bool>("setup", "DoBaryons", false);
-    int do_baryonsVrel = cf_.get_value_safe<bool>("setup", "DoBaryonVrel", false);
+    // the relative velocity is only applied with the baryon-CDM relative mode (DoBaryonCDMRelativeMode)
+    int do_baryonsVrel = cf_.get_value_safe<bool>("setup", "DoBaryonVrel", false) && cf_.get_value_safe<bool>("setup", "DoBaryonCDMRelativeMode", true);
     int L = cf_.get_value<int>("setup", "GridRes");
 
     HDFCreateGroup(this_fname_, "ICs_parameters");

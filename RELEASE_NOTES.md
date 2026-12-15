@@ -17,6 +17,8 @@
 
 ### Other changes
 
+- **Addition:** `[setup] DoBaryonCDMRelativeMode = no` leaves out the baryon-CDM relative mode: uniform baryon and CDM
+  masses and no relative velocity, so both species follow the total matter. The default (yes) is unchanged.
 - **Change:** 2LPT needs one convolution buffer less: peak memory with field output is 0.61 of
   v1.2b (384³).
 - **Change:** the 3LPT potentials are combined for particle output and grids are allocated later

@@ -156,6 +156,21 @@ add_regression_test(
     test_2lpt_baryons_swift.hdf5
 )
 
+# baryons without the baryon-CDM relative mode (DoBaryonCDMRelativeMode = no), checked against a run with the
+# default instead of a stored reference (CLASS results differ slightly between builds); CLASS gives a baryon-CDM difference
+if(ENABLE_CLASS)
+    add_test(
+        NAME test_2lpt_baryons_no_relative_mode_swift
+        COMMAND ${Python3_EXECUTABLE}
+            ${TEST_SCRIPT_DIR}/test_baryon_cdm_relative_mode.py
+            $<TARGET_FILE:monofonIC>
+            ${TEST_CONFIG_DIR}/test_2lpt_baryons_no_relative_mode_swift.conf
+            ${CMAKE_CURRENT_BINARY_DIR}/work_no_relative_mode
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    )
+    set_tests_properties(test_2lpt_baryons_no_relative_mode_swift PROPERTIES TIMEOUT 600 LABELS "regression")
+endif()
+
 # all 2LPT/3LPT potentials and densities (testing mode 'potentials_and_densities')
 add_regression_test(
     test_lpt_terms
