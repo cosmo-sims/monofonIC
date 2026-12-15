@@ -36,6 +36,13 @@
 - **Fix:** PANPHASIA descriptors longer than 100 characters are rejected instead of overflowing a buffer.
 - **Change:** `cosmology/norm` set without fnl or gnl gives a warning that it has no effect; it only
   applies to non-Gaussian runs.
+### Other changes
+
+- **Addition:** random generator `FILE` reads the white noise from an HDF5 file, e.g. one written with
+  `WhiteNoiseOnly = yes`. ICs agree with generating the noise directly to round-off (1e-15).
+- **Addition:** test `test_white_noise_file`.
+- **Change:** `WhiteNoiseOnly` writes the noise without `DoFixing` and `DoInversion`; they are applied
+  when the file is read, so one file serves both runs of a paired set.
 
 ## v1.2b (4 December 2026)
 

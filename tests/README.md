@@ -87,6 +87,12 @@ The symbolic derivations for the plane-wave solutions are preserved in the Mathe
 
 Convention: the convolutions drop the Nyquist modes of the input fields and set the Nyquist modes of the result to zero. Products of three fields (`convolve3`, used for the determinant term of `phi3a`) are the truncated product of all three fields, evaluated on a grid with 2N points per dimension. They are not two successive 3/2-rule products, and they do not depend on the order of the fields. The reference in `test_convolver.cc` is the full double sum over wave numbers.
 
+### White Noise File Test
+
+| Test Name | Description |
+|-----------|-------------|
+| `test_white_noise_file` | Writes the white noise of `test_1lpt_sc_generic.conf` with `[setup] WhiteNoiseOnly = yes`, reads it back with `[random] generator = FILE` and compares the ICs to the reference of `test_1lpt_sc_generic`. Then the same with `DoFixing` and `DoInversion`, compared to generating the noise directly. With MPI the file is read on 2 tasks (slab-wise reading). Script: `tests/scripts/test_white_noise_file.sh`. |
+
 ## Running Tests
 
 ### Prerequisites

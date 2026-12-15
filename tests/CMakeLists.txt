@@ -200,6 +200,32 @@ if(CONVOLVER_TYPE STREQUAL "ORSZAG")
     )
 endif()
 
+# white noise written with WhiteNoiseOnly and read back with generator = FILE (on 2 tasks with MPI):
+# must reproduce the reference of test_1lpt_sc_generic, and generating the noise directly with
+# DoFixing and DoInversion
+if(MPI_CXX_FOUND)
+    set(WNFILE_USE_MPI ON)
+else()
+    set(WNFILE_USE_MPI OFF)
+endif()
+add_test(
+    NAME test_white_noise_file
+    COMMAND bash ${TEST_SCRIPT_DIR}/test_white_noise_file.sh
+            $<TARGET_FILE:monofonIC>
+            ${TEST_CONFIG_DIR}/test_1lpt_sc_generic.conf
+            ${TEST_REFERENCE_DIR}/test_1lpt_sc_generic.hdf5
+            ${COMPARE_SCRIPT}
+            ${Python3_EXECUTABLE}
+            ${WNFILE_USE_MPI}
+            ${COMPARE_ARGS}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+)
+set_tests_properties(test_white_noise_file PROPERTIES
+    TIMEOUT 300
+    LABELS "regression"
+)
+message(STATUS "Test test_white_noise_file: Registered")
+
 # Add a test to verify the comparison script itself works
 add_test(
     NAME compare_script_help
