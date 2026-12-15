@@ -167,6 +167,7 @@ void RNG_panphasia::Run_Panphasia_Highorder(Grid_FFT<real_t> &g)
             rel_level, N0, grid_res_, grid_res_, g.local_1_size_, g.local_1_start_, target_field)))
     {
       music::elog << "Error code from PANPHASIA_compute ...  (ErrCode = " << error << ")" << std::endl;
+      throw std::runtime_error("PANPHASIA: computing the white noise field failed.");
     }
     return;
   }
@@ -196,6 +197,7 @@ void RNG_panphasia::Run_Panphasia_Highorder(Grid_FFT<real_t> &g)
           rel_level, N0, N0, grid_res_, local_n0, local_0_start, Panphasia_White_Noise_Field)))
   {
     music::elog << "Error code from PANPHASIA_compute ...  (ErrCode = " << error << ")" << std::endl;
+    throw std::runtime_error("PANPHASIA: computing the white noise field failed.");
   };
 
   pan_grid.FourierInterpolateCopyTo(g);

@@ -329,7 +329,12 @@ int run( config_file& the_config )
                 music::ilog << "k_0      = " << colors::CONFIG_VALUE << std::setw(16) << k0 << colors::RESET << " h/Mpc" << std::endl;
             }
         }
+    }
+    if (fnl != 0.0 || gnl != 0.0) {
         music::ilog << " norm     = " << colors::CONFIG_VALUE << std::setw(16) << norm << colors::RESET << std::endl;
+    } else if (norm != 1.0) {
+        // norm rescales non-Gaussian runs (e.g. to the sigma_8 of their Gaussian counterpart); Gaussian runs use A_s or sigma_8
+        music::wlog << "cosmology/norm = " << norm << " has no effect without fnl or gnl; it is ignored." << std::endl;
     }
 
     // the_cosmo_calc->compute_sigma_bc();
@@ -585,10 +590,9 @@ int run( config_file& the_config )
         if (fnl != 0)
             music::ilog << colors::SYM_CHECK << " " << colors::TASK_NAME << "Computing f_NL term" << colors::RESET << std::endl;
 
-        // the -3/5 factor is to match the usual fnl  in terms of phi
-        // 3/5 fnl_zeta = fnl_phi
-        // the -9/25 factor is to match the usual gnl  in terms of phi
-        // 9/25 gnl_zeta = gnl_phi
+        // f_NL and g_NL are defined for Phi = -3/5 zeta, Phi > 0 in overdensities (Komatsu & Spergel 2001):
+        // Phi = phi + f_NL (phi^2 - <phi^2>) + g_NL (phi^3 - 3 <phi^2> phi), which gives
+        // zeta = zeta_G - 3/5 f_NL (zeta_G^2 - <zeta_G^2>) + 9/25 g_NL (zeta_G^3 - 3 <zeta_G^2> zeta_G)
         if (gnl != 0)
         {
             music::ilog << colors::SYM_CHECK << " " << colors::TASK_NAME << "Computing g_NL term" << colors::RESET << std::endl;
@@ -614,7 +618,7 @@ int run( config_file& the_config )
 
             phi.assign_function_of_grids_r([&](auto delta1, auto delta_power, auto delta_cube ){
                      return norm*(delta1 - fnl*(delta_power - var_phi)*3.0/5.0
-                                         - gnl*(delta_cube - 3*var_zeta*delta1)*9.0/25.0) ;}, phi, delta_power, delta_cube);
+                                         + gnl*(delta_cube - 3*var_zeta*delta1)*9.0/25.0) ;}, phi, delta_power, delta_cube);
         }
         else
         {
