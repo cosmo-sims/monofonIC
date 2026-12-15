@@ -206,21 +206,24 @@ int run( config_file& the_config )
     const real_t zstart = the_config.get_value<double>("setup", "zstart");
 
     //--------------------------------------------------------------------------------------------------------
-    //! order of the LPT approximation 
-    const int LPTorder = the_config.get_value_safe<double>("setup","LPTorder",100);
+    //! order of the LPT approximation (1, 2 or 3; default 3)
+    const double LPTorder_value = the_config.get_value_safe<double>("setup","LPTorder",3);
+    if( LPTorder_value != 1 && LPTorder_value != 2 && LPTorder_value != 3 ){
+        music::elog << "LPTorder = " << LPTorder_value << " is not supported, use 1, 2 or 3!" << std::endl;
+        throw std::runtime_error("LPTorder must be 1, 2 or 3");
+    }
+    const int LPTorder = int(LPTorder_value);
     const double fnl   = the_config.get_value_safe<double>("cosmology","fnl",0); 
     const double nf    = the_config.get_value_safe<double>("cosmology","nf",0);
     const double k0    = the_config.get_value_safe<double>("cosmology","k0",0);
     const double gnl   = the_config.get_value_safe<double>("cosmology","gnl",0);
     const double norm  = the_config.get_value_safe<double>("cosmology","norm",1);
-    #if defined(USE_CONVOLVER_ORSZAG)
-        //! check if grid size is even for Orszag convolver
-        if( (ngrid%2 != 0) && (LPTorder>1) ){
-            music::elog << "ERROR: Orszag convolver for LPTorder>1 requires even grid size!" << std::endl;
-            throw std::runtime_error("Orszag convolver for LPTorder>1 requires even grid size!");
-            return 0;
-        }
-    #else
+    //! the Fourier-space operators need an even grid size (Nyquist planes, Orszag convolver)
+    if( ngrid%2 != 0 ){
+        music::elog << "GridRes = " << ngrid << " is odd, an even grid size is required!" << std::endl;
+        throw std::runtime_error("GridRes must be even");
+    }
+    #if !defined(USE_CONVOLVER_ORSZAG)
         //! warn if Orszag convolver is not used
         if( LPTorder>1 ){
             music::wlog << "WARNING: LPTorder>1 requires USE_CONVOLVER_ORSZAG to be enabled to avoid aliased results!" << std::endl;
@@ -230,13 +233,7 @@ int run( config_file& the_config )
     //--------------------------------------------------------------------------------------------------------
     //! initialice particles on a bcc or fcc lattice instead of a standard sc lattice (doubles and quadruples the number of particles) 
     std::string lattice_str = the_config.get_value_safe<std::string>("setup","ParticleLoad","sc");
-    const particle::lattice lattice_type = 
-          ((lattice_str=="bcc")? particle::lattice_bcc 
-        : ((lattice_str=="fcc")? particle::lattice_fcc 
-        : ((lattice_str=="rsc")? particle::lattice_rsc 
-        : ((lattice_str=="glass")? particle::lattice_glass
-        : ((lattice_str=="masked")? particle::lattice_masked
-        : particle::lattice_sc)))));
+    const particle::lattice lattice_type = particle::lattice_from_string(lattice_str);
 
     music::ilog << "Using " << colors::CONFIG_VALUE << lattice_str << colors::RESET << " lattice for particle load." << std::endl;
 
@@ -274,17 +271,16 @@ int run( config_file& the_config )
 
     //--------------------------------------------------------------------------------------------------------
     //! add beyond box tidal field modes following Schmidt et al. (2018) [https://arxiv.org/abs/1803.03274]
-    bool bAddExternalTides = the_config.contains_key("cosmology", "LSS_aniso_lx") 
-                           && the_config.contains_key("cosmology", "LSS_aniso_ly") 
-                           && the_config.contains_key("cosmology", "LSS_aniso_lz");
+    const int num_lss_aniso = int(the_config.contains_key("cosmology", "LSS_aniso_lx"))
+                            + int(the_config.contains_key("cosmology", "LSS_aniso_ly"))
+                            + int(the_config.contains_key("cosmology", "LSS_aniso_lz"));
 
-    if( bAddExternalTides && !(  the_config.contains_key("cosmology", "LSS_aniso_lx") 
-                               || the_config.contains_key("cosmology", "LSS_aniso_ly") 
-                               || the_config.contains_key("cosmology", "LSS_aniso_lz") ))
+    if( num_lss_aniso != 0 && num_lss_aniso != 3 )
     {
-        music::elog << "Not all dimensions of LSS_aniso_l{x,y,z} specified! Will ignore external tidal field!" << std::endl;
-        bAddExternalTides = false;
+        music::elog << "Not all dimensions of LSS_aniso_l{x,y,z} specified! Specify all three or none." << std::endl;
+        throw std::runtime_error("Not all dimensions of LSS_aniso_l{x,y,z} specified");
     }
+    bool bAddExternalTides = (num_lss_aniso == 3);
 
     if( bAddExternalTides && LPTorder == 1 ){
         music::elog << "External tidal field requires 2LPT! Will ignore external tidal field!" << std::endl;

@@ -16,6 +16,7 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #pragma once
 
+#include <algorithm>
 #include <string>
 
 #ifdef __APPLE__
@@ -134,9 +135,9 @@ protected:
                 {
                     this->total = atoll(buf + 10) * 1024; // in Mb
                 }
-                if (strncmp(buf, "Committed_AS", 12) == 0)
+                if (strncmp(buf, "MemAvailable", 12) == 0)
                 {
-                    this->used = atoll(buf + 14) * 1024; // in Mb
+                    this->avail = atoll(buf + 13) * 1024; // in bytes
                 }
                 // if(strncmp(buf, "SwapTotal", 9) == 0)
                 // {
@@ -149,7 +150,8 @@ protected:
             }
             fclose(fd);
         }
-        this->avail = this->total - this->used;
+        this->avail = std::min(this->avail, this->total);
+        this->used = this->total - this->avail;
 
 #endif
         return 0;

@@ -14,6 +14,8 @@
   grid was already ≥ `GridRes` are unchanged. Legacy option: `[random] PanphasiaLegacyGridSize = yes`.
 - **g_NL** had the opposite sign to the convention of f_NL; both now expand the same Phi. All runs
   with `gnl != 0`: 4.7e-4 relative rms in phi(1) (64³, 200 Mpc/h, `gnl = 1e5`; linear in gnl).
+- **`ParticleLoad` in upper or mixed case** (e.g. `FCC`): now gives the named lattice; it silently
+  fell back to sc. No legacy option.
 
 ### Other changes
 
@@ -36,6 +38,18 @@
 - **Fix:** PANPHASIA descriptors longer than 100 characters are rejected instead of overflowing a buffer.
 - **Change:** `cosmology/norm` set without fnl or gnl gives a warning that it has no effect; it only
   applies to non-Gaussian runs.
+- **Change:** switches (e.g. `DoFixing`) accept yes/no, true/false, on/off or 1/0 in any case;
+  other values are an error instead of silently giving the default.
+- **Change:** `#`, `;` and `%` start a comment only at the start of a line or after white space
+  (`filename = ics#1.hdf5` is kept); indented `[section]` lines are recognised.
+- **Change:** an unknown `ParticleLoad`, `LPTorder` other than 1, 2 or 3 (unset still means 3), an odd
+  `GridRes` and an incomplete `LSS_aniso_l{x,y,z}` are errors; they were replaced or ignored.
+- **Change:** without `[execution] NumThreads` the number of threads is taken from `OMP_NUM_THREADS`,
+  else all hardware threads (with a warning when several MPI tasks share a node).
+- **Fix:** errors during IC generation exit with code 1 (MPI_Abort with MPI) instead of crashing;
+  running without a config file exits with code 1; only MPI rank 0 writes the log file.
+- **Fix:** long log messages via `Print` no longer overflow a buffer; the memory report uses
+  `MemAvailable` (used memory was the committed memory, and the available memory could underflow).
 
 ## v1.2b (4 December 2026)
 

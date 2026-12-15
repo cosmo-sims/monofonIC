@@ -16,7 +16,10 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #pragma once
 
+#include <algorithm>
 #include <limits>
+#include <stdexcept>
+#include <string>
 #include <math/vec3.hh>
 #include <grid_ghosts.hh>
 #include <grid_interpolate.hh>
@@ -39,6 +42,20 @@ namespace particle
         lattice_fcc = 2, // FCC: face-centered cubic
         lattice_rsc = 3, // RSC: refined simple cubic
     };
+
+    //! converts [setup] ParticleLoad (case-insensitive) to a lattice type, throws for unknown values
+    inline lattice lattice_from_string( std::string str )
+    {
+        std::transform(str.begin(), str.end(), str.begin(), ::tolower);
+        if( str == "sc" )     return lattice_sc;
+        if( str == "bcc" )    return lattice_bcc;
+        if( str == "fcc" )    return lattice_fcc;
+        if( str == "rsc" )    return lattice_rsc;
+        if( str == "glass" )  return lattice_glass;
+        if( str == "masked" ) return lattice_masked;
+        music::elog << "Unknown ParticleLoad \'" << str << "\', expected sc, bcc, fcc, rsc, glass or masked." << std::endl;
+        throw std::runtime_error("Unknown ParticleLoad \'" + str + "\'");
+    }
 
     // const std::vector<std::vector<bool>> lattice_masks =
     // {

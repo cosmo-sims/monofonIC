@@ -531,11 +531,11 @@ public:
     { 
         music::ilog << music::HRULE << std::endl;
         std::string lattice_str = the_config.get_value_safe<std::string>("setup","ParticleLoad","sc");
-        const lattice lattice_type = 
-            ((lattice_str=="bcc")? lattice_bcc 
-            : ((lattice_str=="fcc")? lattice_fcc 
-            : ((lattice_str=="rsc")? lattice_rsc 
-            : lattice_sc)));
+        lattice lattice_type = lattice_from_string(lattice_str);
+        if( lattice_type < 0 ){
+            music::wlog << "PLT corrections for a " << lattice_str << " particle load use the sc lattice eigenmodes." << std::endl;
+            lattice_type = lattice_sc;
+        }
 
         music::ilog << "PLT corrections for " << lattice_str << " lattice will be computed on " << ngrid_ << "**3 mesh" << std::endl;
 

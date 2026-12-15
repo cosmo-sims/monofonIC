@@ -146,13 +146,18 @@ int main( int argc, char** argv )
         print_output_plugins();
 
         music::elog << "In order to run, you need to specify a parameter file!\n" << std::endl;
-        exit(0);
+#if defined(USE_MPI)
+        MPI_Finalize();
+#endif
+        return 1;
     }
 
     // open the configuration file 
     config_file the_config(argv[1]);
     std::string log_filename = the_config.get_path_relative_to_config("log.txt");
-    music::logger::set_output(log_filename);
+    // only one task writes the log file, all tasks would truncate the same file
+    if( CONFIG::MPI_task_rank == 0 )
+        music::logger::set_output(log_filename);
     print_compile_time_info();
     music::ilog << "                         argv[1] : " << argv[1] << std::endl;
     music::ilog << "                 config_basename : " << the_config.get_path_relative_to_config("") << std::endl;
@@ -185,15 +190,30 @@ int main( int argc, char** argv )
         omp_num_threads_was_set = true;
     }
 
-    CONFIG::num_threads = the_config.get_value_safe<unsigned>("execution", "NumThreads",std::thread::hardware_concurrency());
+    // number of threads: [execution] NumThreads if set, else OMP_NUM_THREADS, else all hardware threads
+    const int env_num_threads = omp_num_threads_was_set ? std::atoi(original_omp_num_threads.c_str()) : 0;
+    int num_tasks_per_node = 1;
+#if defined(USE_MPI)
+    MPI_Comm node_comm;
+    MPI_Comm_split_type(MPI_COMM_WORLD, MPI_COMM_TYPE_SHARED, 0, MPI_INFO_NULL, &node_comm);
+    MPI_Comm_size(node_comm, &num_tasks_per_node);
+    MPI_Comm_free(&node_comm);
+#endif
 
-    // Check if OMP_NUM_THREADS was set and differs from config value
-    if (omp_num_threads_was_set) {
-        int env_num_threads = std::atoi(original_omp_num_threads.c_str());
+    if (the_config.contains_key("execution", "NumThreads")) {
+        CONFIG::num_threads = the_config.get_value<unsigned>("execution", "NumThreads");
         if (env_num_threads > 0 && env_num_threads != CONFIG::num_threads) {
             music::wlog << "OMP_NUM_THREADS environment variable (" << env_num_threads
                        << ") differs from config value (" << CONFIG::num_threads
                        << "). Using config value." << std::endl;
+        }
+    } else if (env_num_threads > 0) {
+        CONFIG::num_threads = env_num_threads;
+    } else {
+        CONFIG::num_threads = std::thread::hardware_concurrency();
+        if (num_tasks_per_node > 1) {
+            music::wlog << num_tasks_per_node << " MPI tasks per node each use all " << CONFIG::num_threads
+                        << " hardware threads. Set [execution] NumThreads or OMP_NUM_THREADS." << std::endl;
         }
     }
 
@@ -298,7 +318,20 @@ int main( int argc, char** argv )
 
     ///////////////////////////////////////////////////////////////////////
     // do the job...
-    ic_generator::run( the_config );
+    int run_status = 1;
+    try
+    {
+        run_status = ic_generator::run( the_config );
+    }catch(...){
+        handle_eptr( std::current_exception() );
+    }
+    if( run_status != 0 ){
+        music::elog << "Problem during IC generation. See error(s) above. Exiting..." << std::endl;
+#if defined(USE_MPI)
+        MPI_Abort(MPI_COMM_WORLD, 1);
+#endif
+        std::_Exit(1); // skip the output plugin destructors, they would finalise the incomplete output
+    }
     ///////////////////////////////////////////////////////////////////////
 
 

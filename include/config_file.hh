@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <algorithm>
+#include <cctype>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -118,12 +120,17 @@ public:
       if (!line.length())
         continue;
 
-      //.. encountered comment ?
-      unsigned long idx;
-      if ((idx = line.find_first_of("#;%")) != std::string::npos)
-        line.erase(idx);
+      //.. encountered comment ? (#, ; or % at the start of the line or after white space)
+      for (size_t idx = 0; idx < line.length(); ++idx) {
+        if ((line[idx] == '#' || line[idx] == ';' || line[idx] == '%') &&
+            (idx == 0 || std::isspace(static_cast<unsigned char>(line[idx - 1])))) {
+          line.erase(idx);
+          break;
+        }
+      }
 
       //.. encountered section tag ?
+      line = trim(line);
       if (line[0] == '[') {
         in_section = trim(line.substr(1, line.find(']') - 1));
         continue;
@@ -349,39 +356,34 @@ public:
 //... Function: getValue( strSection, strEntry ) ...
 //... Descript: specialization of getValue for type boolean to interpret strings
 //...
-//...           like "true" and "false" etc.
-//...           converts the string to type bool, returns type bool ...
+//...           like "true" and "false" etc. (case-insensitive)
+//...           converts the string to type bool, returns type bool,
+//...           throws ErrIllegalIdentifier for unrecognised values ...
 template <>
 inline bool config_file::get_value<bool>(std::string const &strSection,
                                        std::string const &strEntry) const {
   std::string r1 = get_value<std::string>(strSection, strEntry);
-  if (r1 == "true" || r1 == "yes" || r1 == "on" || r1 == "1")
+  std::string r1u = r1;
+  std::transform(r1u.begin(), r1u.end(), r1u.begin(), ::toupper);
+  if (r1u == "YAY" || r1u == "TRUE" || r1u == "YES" || r1u == "ON" || r1u == "1")
     return true;
-  if (r1 == "false" || r1 == "no" || r1 == "off" || r1 == "0")
+  if (r1u == "NAY" || r1u == "FALSE" || r1u == "NO" || r1u == "OFF" || r1u == "0")
     return false;
-  music::elog << "Illegal identifier \'" << r1 << "\' in \'" << strEntry << "\'." << std::endl;
+  music::elog << "Illegal identifier \'" << r1 << "\' in \'" << strSection << "/" << strEntry
+              << "\', expected yes/no, true/false, on/off or 1/0." << std::endl;
   throw ErrIllegalIdentifier(std::string("Illegal identifier \'") + r1 +
-                             std::string("\' in \'") + strEntry +
+                             std::string("\' in \'") + strSection + "/" + strEntry +
                              std::string("\'."));
-  // return false;
 }
 
+//! as get_value<bool>, but returns defaultValue if the key is missing
 template <>
 inline bool config_file::get_value_safe<bool>(std::string const &strSection,
                                            std::string const &strEntry,
                                            bool defaultValue) const {
-  std::string r1;
-  try {
-    r1 = get_value_basic<std::string>(strSection, strEntry);
-    std::transform(r1.begin(), r1.end(),r1.begin(), ::toupper);
-    if (r1 == "YAY" || r1 == "TRUE" || r1 == "YES" || r1 == "ON" || r1 == "1")
-      return true;
-    if (r1 == "NAY" || r1 == "FALSE" || r1 == "NO" || r1 == "OFF" || r1 == "0")
-      return false;
-  } catch (except_item_not_found&) {
+  if (items_.find(strSection + '/' + strEntry) == items_.end())
     return defaultValue;
-  }
-  return defaultValue;
+  return get_value<bool>(strSection, strEntry);
 }
 
 template <>
