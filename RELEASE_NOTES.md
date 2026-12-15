@@ -12,6 +12,8 @@
   `PanphasiaMinRootResolution` was larger, leaving the modes above its Nyquist frequency empty
   (white-noise variance 0.27 instead of 1 at `GridRes = 54` with a 36³ grid). Configurations whose
   grid was already ≥ `GridRes` are unchanged. Legacy option: `[random] PanphasiaLegacyGridSize = yes`.
+- **g_NL** had the opposite sign to the convention of f_NL; both now expand the same Phi. All runs
+  with `gnl != 0`: 4.7e-4 relative rms in phi(1) (64³, 200 Mpc/h, `gnl = 1e5`; linear in gnl).
 
 ### Other changes
 
@@ -32,6 +34,8 @@
 - **Fix:** PANPHASIA-HO errors while computing the field now stop the run instead of only being logged.
 - **Change:** PANPHASIA with old descriptors stops if `[setup] shift_x/y/z` are non-zero (they were ignored).
 - **Fix:** PANPHASIA descriptors longer than 100 characters are rejected instead of overflowing a buffer.
+- **Change:** `cosmology/norm` set without fnl or gnl gives a warning that it has no effect; it only
+  applies to non-Gaussian runs.
 
 ## v1.2b (4 December 2026)
 
